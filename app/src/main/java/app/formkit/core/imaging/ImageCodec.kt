@@ -41,4 +41,11 @@ interface ImageCodec<I> {
     fun scale(image: I, size: PixelSize): I
 
     fun release(image: I)
+
+    /**
+     * How closely [encoded], decoded and shown at [reference]'s size the way a phone fills the screen
+     * with it, matches [reference]: 1 for identical, lower for worse. Null when this codec can't tell,
+     * and the size search then keeps its usual choice.
+     */
+    fun similarity(reference: I, encoded: ByteArray): Double? = null
 }

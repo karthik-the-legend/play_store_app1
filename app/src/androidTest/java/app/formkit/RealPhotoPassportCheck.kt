@@ -9,9 +9,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.formkit.core.imaging.AndroidImageCodec
 import app.formkit.core.imaging.PixelSize
 import app.formkit.core.imaging.SourceImageDecoder
+import app.formkit.core.imaging.passport.FaceBox
 import app.formkit.core.imaging.passport.ForegroundMask
 import app.formkit.core.imaging.passport.HeadFraming
 import app.formkit.core.imaging.passport.MaskRefinement
+import app.formkit.core.imaging.passport.MediaPipeFaceLocator
 import app.formkit.core.imaging.passport.MediaPipePersonSegmenter
 import app.formkit.core.imaging.passport.PassportPreset
 import app.formkit.core.imaging.passport.Placement
@@ -41,6 +43,7 @@ import java.io.File
 class RealPhotoPassportCheck {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private var face: FaceBox? = null
 
     @Test
     fun cutOutTheGivenPhoto() = runBlocking {
@@ -64,12 +67,16 @@ class RealPhotoPassportCheck {
 
         // What the app does now.
         val started = SystemClock.elapsedRealtime()
+        var mark: Long
         val current = segmenter.segment(photo)
         Log.i(TAG, "current: segmented and refined in ${SystemClock.elapsedRealtime() - started} ms")
+        mark = SystemClock.elapsedRealtime()
+        face = MediaPipeFaceLocator(context, Dispatchers.Default).locate(photo, current)
+        Log.i(TAG, "face: $face in ${SystemClock.elapsedRealtime() - mark} ms")
         write(out, "current", photo, current, renderer)
 
         // The pieces, for comparison, timed now that the model is loaded.
-        var mark = SystemClock.elapsedRealtime()
+        mark = SystemClock.elapsedRealtime()
         val whole = segmenter.confidence(photo)
         val onePass = SystemClock.elapsedRealtime() - mark
         write(out, "before", photo, ForegroundMask.fromConfidence(whole.width, whole.height, whole.values), renderer)
@@ -95,7 +102,7 @@ class RealPhotoPassportCheck {
         save(File(out, "$name-mask.png"), maskImage(mask))
         val cutout = renderer.cutout(photo, mask)
         val frame = PassportPreset.India.pixelSize()
-        val head = HeadFraming.measureHead(mask)
+        val head = HeadFraming.measureHead(mask, face)
         val placement = head?.let { HeadFraming.placementFor(it, PassportPreset.India.guide) }
             ?: Placement.cover(PixelSize(photo.width, photo.height), frame)
         save(File(out, "$name-passport.png"), renderer.render(cutout, placement, frame, Color.WHITE))

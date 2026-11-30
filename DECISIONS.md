@@ -786,6 +786,45 @@ Resize, Passport and Compress PDF: everything worked as it should.
 `ClarityCheck` (androidTest) repeats the comparison: given a photo on the device it writes before
 and after files for scoring; the class comment has the command.
 
+## 1.0.4: owner's phone test (2026-11-30)
+
+The owner tried 1.0.3 from Play on their phone and reported three things.
+
+- **Take photo closed the app** (Passport and Signature). FormKit declares `CAMERA` for Scan's
+  viewfinder, and an app that declares it but hasn't been granted it can't send
+  `ACTION_IMAGE_CAPTURE` either: Android throws `SecurityException`, which wasn't caught. Take photo
+  now asks for the camera first, like Scan (shared `rememberCameraPermissionGate`), and a refusal
+  says so with a Settings button. Checked on the emulator with the permission revoked: the prompt
+  appears, "Don't allow" shows the message, "Allow" opens the camera and the photo comes back.
+- **The head wasn't framed in a half-length photo.** `HeadFraming.measureHead` took the widest row
+  within a tenth of the photo below the crown as the head's width; in a half-length shot that
+  reaches the shoulders, so the whole body was squeezed into the frame. Two fixes:
+  - MediaPipe's **BlazeFace short-range face detector** (`blaze_face_short_range.tflite`,
+    229,746 bytes, Apache 2.0, from Google's MediaPipe model storage; sha256 `b4578f35…0152f`) finds
+    the face, a second time in a square around the top of the person if the face is small. The chin
+    is 0.45 of the eyes-to-mouth distance below BlazeFace's mouth point, capped at its box; the crown
+    is the mask's top above the face (hair included) within 0.6–1.4 × eyes-to-chin above the eyes.
+    Owner approved the download. Adds about 0.23 MB.
+  - Without a face, the silhouette window is now at most a ninth of the person's height.
+  On the owner's screenshot the head now fills the frame on the guide lines, and the white UI chip
+  touching the hand is outside the frame. Checked with `RealPhotoPassportCheck`.
+- **20 KB and 50 KB results looked blurry.** With *allow downscale*, the search took the largest
+  size that fitted at quality ≥ 50, so a 720 × 1600 screenshot went to 240 × 534 at 20 KB. Measured
+  (SSIM against the original, both shown at its size): for screenshots and text, a bigger picture at
+  quality 25–50 is clearly sharper; for photos the two are close. So Resize now also tries up to
+  about 2× the width at quality down to 25 and keeps whichever the codec's SSIM rates highest
+  (`SizeTarget.pickSharpest`, Resize only, so PDF compression isn't slowed). On the emulator, the
+  owner's screenshot: 20 KB went from 240 × 534 (SSIM 0.921) to 352 × 783 (0.937); 50 KB from
+  380 × 844 (0.961) to 557 × 1237 (0.979). The prices and the face read clearly at both.
+
+Open-source background-removal models looked at for better cut-outs (owner asked): SINet (MIT, about
+0.4 MB, portrait-specific), ormbg (Apache 2.0, general subjects), BiRefNet (MIT, too large for a
+phone), MODNet (licence not verified), RMBG-2.0 (CC BY-NC: not usable in a paid app). None is
+adopted yet: SINet is the candidate to try against the current MediaPipe model on real photos.
+
+Every JVM on this PC now fails with "Unable to establish loopback connection" (Java's AF_UNIX
+socket in %TEMP% is refused). Builds set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:	mp\jdk`.
+
 ## Size log
 
 Measured with `bundletool get-size total` on the R8-minified release bundle. This is the

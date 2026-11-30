@@ -96,6 +96,62 @@ class PassportGeometryTest {
     }
 
     @Test
+    fun `in a half-length photo the shoulders aren't taken for the head`() {
+        // The old window, a tenth of the photo's height, reached the shoulders and framed them as the head.
+        val mask = smallPerson()
+
+        val head = HeadFraming.measureHead(mask)!!
+
+        assertEquals(200f, head.crownY, 2f)
+        assertTrue("chin ${head.chinY} should be near 300, not down at the shoulders", abs(head.chinY - 300f) <= 25f)
+    }
+
+    @Test
+    fun `a found face sets the chin and the hair sets the crown`() {
+        val mask = silhouette(width = 1200, height = 1600, headTop = 200, headWidth = 300, headHeight = 390)
+        val face = FaceBox(left = 470f, top = 300f, right = 730f, bottom = 560f, eyesY = 380f, mouthY = 500f, centerX = 598f)
+
+        val head = HeadFraming.measureHead(mask, face)!!
+
+        // Chin: 0.45 of eyes-to-mouth (120) below the mouth, so 554, inside the box (bottom 560).
+        assertEquals(554f, head.chinY, 0.5f)
+        // Crown: the first row of the head's ellipse wide enough to count across the face's width.
+        assertEquals(201f, head.crownY, 3f)
+        assertEquals(598f, head.centerX, DELTA)
+    }
+
+    @Test
+    fun `without hair in the mask the crown comes from the face's proportions`() {
+        val mask = ForegroundMask(1200, 1600, ByteArray(1200 * 1600))
+        val face = FaceBox(left = 470f, top = 300f, right = 730f, bottom = 560f, eyesY = 380f, mouthY = 500f, centerX = 600f)
+
+        val head = HeadFraming.fromFace(mask, face)!!
+
+        // 0.9 of the eyes-to-chin distance (174) above the eyes.
+        assertEquals(380f - 0.9f * 174f, head.crownY, 0.5f)
+    }
+
+    @Test
+    fun `the chin never goes below the face box`() {
+        val mask = ForegroundMask(1200, 1600, ByteArray(1200 * 1600))
+        // A face looking down: mouth point low in a short box.
+        val face = FaceBox(left = 470f, top = 300f, right = 730f, bottom = 520f, eyesY = 380f, mouthY = 500f, centerX = 600f)
+
+        assertEquals(520f, HeadFraming.fromFace(mask, face)!!.chinY, DELTA)
+    }
+
+    @Test
+    fun `a small face is looked for again around the top of the person`() {
+        val mask = smallPerson()
+
+        val crop = FaceSearch.headCrop(mask)!!
+
+        assertTrue("crop $crop should hold the head's left and right", crop.left <= 320 && crop.left + crop.size >= 400)
+        assertTrue("crop $crop should hold the head's top and chin", crop.top <= 200 && crop.top + crop.size >= 300)
+        assertTrue("crop $crop should be much smaller than the photo", crop.size < 720)
+    }
+
+    @Test
     fun `an empty mask has no head`() {
         assertNull(HeadFraming.measureHead(ForegroundMask(100, 100, ByteArray(100 * 100))))
     }
@@ -113,7 +169,17 @@ class PassportGeometryTest {
         assertEquals(frame.width / 2f, placement.toFrame(640f, 400f, frame).first, 0.5f)
     }
 
-    private fun silhouette(width: Int, height: Int, headTop: Int, headWidth: Int, headHeight: Int): ForegroundMask {
+    private fun silhouette(
+        width: Int,
+        height: Int,
+        headTop: Int,
+        headWidth: Int,
+        headHeight: Int,
+        neckHalf: Int = 70,
+        shoulders: Float = 150f,
+        neckBelowChin: Int = 60,
+        bodyBottom: Int = height,
+    ): ForegroundMask {
         val alpha = ByteArray(width * height)
         val cx = width / 2f
         val cy = headTop + headHeight / 2f
@@ -130,14 +196,20 @@ class PassportGeometryTest {
             }
         }
         val neckTop = headTop + headHeight - 20
-        val neckBottom = headTop + headHeight + 60
-        for (y in neckTop until neckBottom) for (x in (cx - 70).toInt()..(cx + 70).toInt()) fill(x, y)
-        for (y in neckBottom until height) {
-            val spread = ((y - neckBottom) * 2.5f + 150f).coerceAtMost(width / 2f)
+        val neckBottom = headTop + headHeight + neckBelowChin
+        for (y in neckTop until neckBottom) for (x in (cx - neckHalf).toInt()..(cx + neckHalf).toInt()) fill(x, y)
+        for (y in neckBottom until bodyBottom) {
+            val spread = ((y - neckBottom) * 2.5f + shoulders).coerceAtMost(width / 2f)
             for (x in (cx - spread).toInt()..(cx + spread).toInt()) fill(x, y)
         }
         return ForegroundMask(width, height, alpha)
     }
+
+    /** A head 80 wide and 100 tall (crown y=200, chin y=300) on a body that stops at y=1000 in a 720 x 1600 photo. */
+    private fun smallPerson() = silhouette(
+        width = 720, height = 1600, headTop = 200, headWidth = 80, headHeight = 100,
+        neckHalf = 18, shoulders = 60f, neckBelowChin = 30, bodyBottom = 1000,
+    )
 
     /** A centred silhouette whose row widths are interpolated from [widths], one every [step] rows from [top]. */
     private fun profileMask(width: Int, height: Int, top: Int, step: Int, widths: IntArray): ForegroundMask {

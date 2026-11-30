@@ -70,6 +70,8 @@ data class ResizeOptions(
                 exactSize = exactSize,
                 // Exact dimensions win: a form asking for 200×230 must get exactly that.
                 allowDownscale = allowDownscale && exactSize == null,
+                // When FormKit picks the dimensions, it picks the ones that look sharpest.
+                pickSharpest = allowDownscale && exactSize == null,
             ),
         )
     }

@@ -12,6 +12,11 @@ data class SizeTarget(
     /** Output exactly these dimensions. Overrides [allowDownscale]. */
     val exactSize: PixelSize? = null,
     val allowDownscale: Boolean = false,
+    /**
+     * When shrinking is allowed, also try a few larger sizes at lower quality and keep whichever
+     * looks closest to the original once shown full screen (if the codec can judge that).
+     */
+    val pickSharpest: Boolean = false,
 ) {
     init {
         require(maxBytes > 0) { "maxBytes must be positive" }
@@ -42,6 +47,10 @@ sealed interface TargetOutcome {
  *   searches quality 50–100. If nothing fits, the image shrinks by a step estimated from how far
  *   over it was, down to a 100px short edge. If the first fit lands well under the limit, it
  *   grows once to get closer.
+ *
+ * - **Pick sharpest:** after that, a few larger sizes are tried at quality down to 25, and the
+ *   one the codec judges closest to the original, shown at the same size, wins. For text and
+ *   screenshots a bigger picture at lower quality reads far better; for photos it rarely loses.
  *
  * The spec's fixed ×0.9 steps (12 at most) can't take a 12 MP photo to 20 KB, and quality 1 at
  * full size looks terrible, hence the estimate and the quality floor. See DECISIONS.md.
@@ -110,7 +119,41 @@ class SizeTargeter<I>(private val codec: ImageCodec<I>) {
         }
 
         val fit = bestFit ?: return checkNotNull(lastMiss)
-        return checkMinimum(fit, target)
+        val chosen = if (target.pickSharpest) sharpestNearby(source, sourceSize, fit, target, floorEdge, onProgress) else fit
+        return checkMinimum(chosen, target)
+    }
+
+    /**
+     * Tries sizes up to about twice [fit]'s width at lower quality, keeping the one [ImageCodec.similarity]
+     * rates highest. Stops at the first size that can't fit even at [SHARPEST_QUALITY_FLOOR], past
+     * the best score, or beyond [SHARPEST_MAX_PIXELS].
+     */
+    private suspend fun sharpestNearby(
+        source: I,
+        sourceSize: PixelSize,
+        fit: TargetOutcome.Fitted,
+        target: SizeTarget,
+        floorEdge: Int,
+        onProgress: (TargetProgress) -> Unit,
+    ): TargetOutcome.Fitted {
+        if (target.format != OutputFormat.Jpeg || fit.size == sourceSize) return fit
+        var best = fit
+        var bestScore = codec.similarity(source, fit.bytes) ?: return fit
+        val baseScale = fit.size.width.toDouble() / sourceSize.width
+        for (factor in SHARPEST_FACTORS) {
+            val size = sizeAt(sourceSize, min(1.0, baseScale * factor), floorEdge)
+            if (size.pixels <= best.size.pixels || size.pixels > SHARPEST_MAX_PIXELS) break
+            val found = withImageAt(source, size) { searchQuality(it, size, target, SHARPEST_QUALITY_FLOOR, onProgress) }.best ?: break
+            val score = codec.similarity(source, found.bytes) ?: break
+            if (score > bestScore) {
+                bestScore = score
+                best = TargetOutcome.Fitted(found.bytes, size, found.quality)
+            } else if (score < bestScore - SHARPEST_PAST_PEAK) {
+                break
+            }
+            if (size == sourceSize) break
+        }
+        return best
     }
 
     /** Estimates the scale at which a mid-quality encoding fits, from a small probe. */
@@ -217,5 +260,11 @@ class SizeTargeter<I>(private val codec: ImageCodec<I>) {
         private const val UNDERSHOOT_RATIO = 0.8
         private const val MIN_SCALE_STEP = 0.3
         private const val MAX_SCALE_STEP = 0.9
+
+        /** Widths to try for the sharpest result, as multiples of the first fit's. */
+        val SHARPEST_FACTORS = listOf(1.2, 1.45, 1.75, 2.1)
+        const val SHARPEST_QUALITY_FLOOR = 25
+        const val SHARPEST_MAX_PIXELS = 4_000_000L
+        private const val SHARPEST_PAST_PEAK = 0.002
     }
 }

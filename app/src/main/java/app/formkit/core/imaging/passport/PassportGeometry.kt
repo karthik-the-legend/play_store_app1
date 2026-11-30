@@ -108,6 +108,38 @@ data class HeadMeasurement(val crownY: Float, val chinY: Float, val centerX: Flo
 object HeadFraming {
 
     /**
+     * The head, from [face] when one was found and from the silhouette otherwise. A face gives the
+     * eyes, mouth and so the chin directly; the mask then only supplies the crown (hair included),
+     * kept within what a head of that size can have.
+     */
+    fun measureHead(mask: ForegroundMask, face: FaceBox?): HeadMeasurement? =
+        face?.let { fromFace(mask, it) } ?: measureHead(mask)
+
+    /** Crown from the mask above the face, chin from the eyes-to-mouth distance. */
+    fun fromFace(mask: ForegroundMask, face: FaceBox): HeadMeasurement? {
+        val eyeToMouth = max(face.mouthY - face.eyesY, face.height * MIN_EYE_TO_MOUTH)
+        if (eyeToMouth <= 0f) return null
+        // The detector's box ends just below the chin, so the chin never goes past it.
+        val chin = (face.mouthY + eyeToMouth * MOUTH_TO_CHIN).coerceAtMost(face.bottom)
+        val eyesToChin = chin - face.eyesY
+        // Where the crown would be for an average head, and the band a real one (hair and all) falls in.
+        val typicalCrown = face.eyesY - eyesToChin * CROWN_ABOVE_EYES
+        val highest = (face.eyesY - eyesToChin * MAX_CROWN_ABOVE_EYES).coerceAtLeast(0f)
+        val lowest = face.eyesY - eyesToChin * MIN_CROWN_ABOVE_EYES
+        val left = face.left.toInt().coerceIn(0, mask.width - 1)
+        val right = face.right.toInt().coerceIn(left, mask.width - 1)
+        var maskCrown: Int? = null
+        for (y in highest.toInt() until lowest.toInt().coerceAtMost(mask.height)) {
+            if ((left..right).count { mask.at(it, y) >= FOREGROUND } >= max(2, (right - left + 1) / 10)) {
+                maskCrown = y
+                break
+            }
+        }
+        val crown = maskCrown?.toFloat() ?: typicalCrown
+        return HeadMeasurement(crownY = crown, chinY = chin, centerX = face.centerX)
+    }
+
+    /**
      * Estimates the head from a person silhouette. The top of the mask is the crown; the width
      * of the upper head gives the head's likely height; and if the silhouette narrows into a
      * neck where the chin is expected, that row is taken as the chin. It's a starting position:
@@ -134,8 +166,11 @@ object HeadFraming {
         val minRowWidth = max(3, width / 100)
         val crown = (0 until height).firstOrNull { rowWidths[it] >= minRowWidth } ?: return null
 
-        // The upper head: widest row within a tenth of the image below the crown.
-        val upperEnd = min(height - 1, crown + max(4, height / 10))
+        // The upper head: widest row within a tenth of the image below the crown, or a ninth of the
+        // person's height if that's less, so in a half- or full-length photo the window stays
+        // above the shoulders.
+        val lowestRow = (height - 1 downTo crown).first { rowWidths[it] > 0 }
+        val upperEnd = min(height - 1, crown + max(4, min(height / 10, (lowestRow - crown + 1) / 9)))
         val upperHeadWidth = (crown..upperEnd).maxOf { rowWidths[it] }
         val headWidth = upperHeadWidth / UPPER_HEAD_WIDTH_FRACTION
         var headHeight = headWidth * HEAD_HEIGHT_PER_WIDTH
@@ -170,4 +205,16 @@ object HeadFraming {
     private const val NECK_WIDTH_FRACTION = 0.8f
     /** How far below the jaw line the chin is, as a fraction of the crown-to-jaw height. */
     private const val JAW_TO_CHIN = 0.12f
+
+    /**
+     * Face proportions (an adult, seen from the front), measured from BlazeFace's own eye and mouth
+     * points, which sit a little low: the chin is about 0.45 of the eyes-to-mouth distance below the
+     * mouth point, and the crown about 0.9 of the eyes-to-chin distance above the eyes. Hair can add
+     * more, up to [MAX_CROWN_ABOVE_EYES].
+     */
+    private const val MOUTH_TO_CHIN = 0.45f
+    private const val CROWN_ABOVE_EYES = 0.9f
+    private const val MAX_CROWN_ABOVE_EYES = 1.4f
+    private const val MIN_CROWN_ABOVE_EYES = 0.6f
+    private const val MIN_EYE_TO_MOUTH = 0.2f
 }

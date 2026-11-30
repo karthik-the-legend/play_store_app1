@@ -208,6 +208,50 @@ class SizeTargeterTest {
         assertEquals(2, codec.encodeCount)
     }
 
+    @Test
+    fun `picking the sharpest tries bigger sizes at lower quality`() = runTest {
+        val target = SizeTarget(maxBytes = 60_000, allowDownscale = true)
+        val usual = usualFit(target)
+        // Bigger always looks better here, so the largest size that still fits at quality 25 wins.
+        val codec = FakeCodec(score = { size, _ -> size.width.toDouble() })
+
+        val sharpest = fitted(SizeTargeter(codec).fit(codec.image(2000, 2000), target.copy(pickSharpest = true)))
+
+        // 600 + pixels × (0.02 + 0.004 × 25) ≤ 60,000 allows up to 703 × 703: 1.45 × the first fit
+        // (410 wide) still fits, 1.75 × doesn't.
+        assertEquals(usual.size.scaledBy(1.45).width.toDouble(), sharpest.size.width.toDouble(), 2.0)
+        assertTrue("quality ${sharpest.quality}", sharpest.quality!! >= SizeTargeter.SHARPEST_QUALITY_FLOOR)
+        assertTrue(sharpest.bytes.size <= 60_000)
+    }
+
+    @Test
+    fun `the usual fit stays when bigger sizes look worse`() = runTest {
+        val target = SizeTarget(maxBytes = 60_000, allowDownscale = true)
+        val usual = usualFit(target)
+        val codec = FakeCodec(score = { size, _ -> -size.width.toDouble() })
+
+        val sharpest = fitted(SizeTargeter(codec).fit(codec.image(2000, 2000), target.copy(pickSharpest = true)))
+
+        assertEquals(usual.size, sharpest.size)
+        assertEquals(usual.quality, sharpest.quality)
+    }
+
+    @Test
+    fun `a codec that can't judge leaves the usual fit`() = runTest {
+        val target = SizeTarget(maxBytes = 60_000, allowDownscale = true)
+        val usual = usualFit(target)
+
+        val plain = FakeCodec()
+        val picked = fitted(SizeTargeter(plain).fit(plain.image(2000, 2000), target.copy(pickSharpest = true)))
+
+        assertEquals(usual.size, picked.size)
+    }
+
+    private suspend fun usualFit(target: SizeTarget): TargetOutcome.Fitted {
+        val codec = FakeCodec()
+        return fitted(SizeTargeter(codec).fit(codec.image(2000, 2000), target))
+    }
+
     private fun fitted(outcome: TargetOutcome): TargetOutcome.Fitted =
         outcome as? TargetOutcome.Fitted ?: throw AssertionError("Expected a fit but got $outcome")
 }
@@ -221,7 +265,11 @@ class FakeCodec(
     private val headerBytes: Int = 600,
     private val sizeMultiplier: (PixelSize) -> Double = { 1.0 },
     private val onEncode: (count: Int) -> Unit = {},
+    /** How good an encoding at this size and quality looks; null means the codec can't judge. */
+    private val score: ((PixelSize, Int) -> Double)? = null,
 ) : ImageCodec<FakeImage> {
+
+    private val encodings = java.util.IdentityHashMap<ByteArray, Pair<PixelSize, Int>>()
 
     private var nextId = 0
     val liveImages = mutableSetOf<Int>()
@@ -243,8 +291,11 @@ class FakeCodec(
         encodeCount++
         encodedSizes += image.size
         onEncode(encodeCount)
-        return ByteArray(bytesFor(image.size, quality, format))
+        return ByteArray(bytesFor(image.size, quality, format)).also { encodings[it] = image.size to quality }
     }
+
+    override fun similarity(reference: FakeImage, encoded: ByteArray): Double? =
+        score?.let { judge -> encodings[encoded]?.let { (size, quality) -> judge(size, quality) } }
 
     override fun scale(image: FakeImage, size: PixelSize): FakeImage {
         check(image.id in liveImages) { "Scaling a released image" }

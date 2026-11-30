@@ -122,4 +122,7 @@ class MediaPipePersonSegmenter @Inject constructor(
 abstract class SegmenterModule {
     @Binds
     abstract fun bindPersonSegmenter(implementation: MediaPipePersonSegmenter): PersonSegmenter
+
+    @Binds
+    abstract fun bindFaceLocator(implementation: MediaPipeFaceLocator): FaceLocator
 }

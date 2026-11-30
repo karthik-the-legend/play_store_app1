@@ -1,9 +1,11 @@
 package app.formkit.core.imaging
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import java.io.ByteArrayOutputStream
+import java.lang.ref.WeakReference
 import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -85,8 +87,53 @@ class AndroidImageCodec @Inject constructor() : ImageCodec<Bitmap> {
 
     override fun release(image: Bitmap) = image.recycle()
 
+    // The reference's brightness at the comparison size, kept while one image is being sized.
+    private val lock = Any()
+    private var referenceSeen: WeakReference<Bitmap>? = null
+    private var referenceLuma: FloatArray? = null
+
+    /**
+     * SSIM of the two at the reference's size, capped at [COMPARE_LONG_EDGE]: about how big a phone
+     * shows a picture full screen, so a small file is judged after the enlarging every viewer does.
+     */
+    override fun similarity(reference: Bitmap, encoded: ByteArray): Double? {
+        val compare = PixelSize(reference.width, reference.height).let {
+            if (it.longEdge <= COMPARE_LONG_EDGE) it else it.scaledBy(COMPARE_LONG_EDGE.toDouble() / it.longEdge)
+        }
+        val wanted = synchronized(lock) {
+            referenceLuma.takeIf { referenceSeen?.get() === reference && it?.size == compare.pixels.toInt() }
+        } ?: run {
+            val shrunk = if (compare.width == reference.width) reference else scale(reference, compare)
+            lumaOf(shrunk).also {
+                if (shrunk !== reference) shrunk.recycle()
+                synchronized(lock) {
+                    referenceSeen = WeakReference(reference)
+                    referenceLuma = it
+                }
+            }
+        }
+        val decoded = BitmapFactory.decodeByteArray(encoded, 0, encoded.size) ?: return null
+        val shown = Bitmap.createScaledBitmap(decoded, compare.width, compare.height, true)
+        return try {
+            Ssim.mean(wanted, lumaOf(shown), compare.width, compare.height)
+        } finally {
+            if (shown !== decoded) shown.recycle()
+            decoded.recycle()
+        }
+    }
+
+    private fun lumaOf(bitmap: Bitmap): FloatArray {
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        return FloatArray(pixels.size) { i ->
+            val c = pixels[i]
+            0.299f * ((c shr 16) and 0xFF) + 0.587f * ((c shr 8) and 0xFF) + 0.114f * (c and 0xFF)
+        }
+    }
+
     private companion object {
         const val INITIAL_BUFFER_BYTES = 64 * 1024
+        const val COMPARE_LONG_EDGE = 1024
 
         /** Sharpening only helps once shrinking has softened the photo; a light trim needs none. */
         const val SHARPEN_FROM_REDUCTION = 1.25

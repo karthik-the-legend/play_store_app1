@@ -71,6 +71,8 @@ import app.formkit.core.imaging.passport.BrushMode
 import app.formkit.core.monetization.RewardOutcome
 import app.formkit.core.monetization.rememberMonetization
 import kotlinx.coroutines.launch
+import app.formkit.core.ui.components.rememberCameraPermissionGate
+import app.formkit.core.ui.components.showCameraDenied
 import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.BottomActionBar
 import app.formkit.core.ui.components.NumberField
@@ -100,6 +102,9 @@ fun PassportRoute(
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         viewModel.onPhotoCaptured(saved)
     }
+    val cameraDenied = stringResource(R.string.camera_denied_photo)
+    val cameraSettings = stringResource(R.string.scan_camera_settings)
+    val takePhoto = rememberCameraPermissionGate(snackbarHostState, cameraDenied, viewModel::takePhoto)
     val savePhoto = rememberStorageAwareSave(snackbarHostState, viewModel::savePhoto)
     val saveSheet = rememberStorageAwareSave(snackbarHostState, viewModel::saveSheet)
     val watermark = stringResource(R.string.passport_watermark)
@@ -140,6 +145,10 @@ fun PassportRoute(
                 } catch (_: ActivityNotFoundException) {
                     viewModel.onPhotoCaptured(false)
                     snackbarHostState.showSnackbar(context.getString(R.string.signature_no_camera))
+                } catch (_: SecurityException) {
+                    // The permission was taken away between asking and launching.
+                    viewModel.onPhotoCaptured(false)
+                    showCameraDenied(snackbarHostState, cameraDenied, cameraSettings, context)
                 }
                 is PassportEvent.Saved -> snackbarHostState.showSnackbar(
                     context.getString(if (event.inDocuments) R.string.passport_saved_documents else R.string.export_saved, event.displayName),
@@ -160,7 +169,7 @@ fun PassportRoute(
             snackbarHostState = snackbarHostState,
             isLoading = state.isPreparing,
             onBack = onBack,
-            onTakePhoto = viewModel::takePhoto,
+            onTakePhoto = takePhoto,
             onChoosePhoto = pickPhoto,
         )
         session.step == PassportStep.SheetResult && sheet != null -> {

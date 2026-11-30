@@ -19,6 +19,8 @@ import app.formkit.core.imaging.TargetOutcome
 import app.formkit.core.imaging.passport.BrushMode
 import app.formkit.core.imaging.passport.BrushStroke
 import app.formkit.core.imaging.passport.DirtyRect
+import app.formkit.core.imaging.passport.FaceBox
+import app.formkit.core.imaging.passport.FaceLocator
 import app.formkit.core.imaging.passport.ForegroundMask
 import app.formkit.core.imaging.passport.HeadFraming
 import app.formkit.core.imaging.passport.JpegDensity
@@ -99,6 +101,7 @@ class PassportViewModel @Inject constructor(
     private val decoder: SourceImageDecoder,
     private val codec: AndroidImageCodec,
     private val segmenter: PersonSegmenter,
+    private val faceLocator: FaceLocator,
     private val renderer: PassportRenderer,
     private val exports: ImageExports,
     private val fileExporter: FileExporter,
@@ -119,6 +122,7 @@ class PassportViewModel @Inject constructor(
     private var baseMask: ForegroundMask? = null
     private var mask: ForegroundMask? = null
     private var cutout: Bitmap? = null
+    private var face: FaceBox? = null
     private var edits = MaskEdits()
 
     private var strokePoints: MutableList<Float>? = null
@@ -220,7 +224,7 @@ class PassportViewModel @Inject constructor(
         val currentMask = mask ?: return
         val currentPhoto = photo ?: return
         viewModelScope.launch {
-            val head = withContext(defaultDispatcher) { HeadFraming.measureHead(currentMask) }
+            val head = withContext(defaultDispatcher) { HeadFraming.measureHead(currentMask, face) }
             val options = session.value.options
             val frame = options.frameSize() ?: PassportPreset.India.pixelSize()
             val placement = head?.let { HeadFraming.placementFor(it, options.guide(frame)) }
@@ -530,9 +534,17 @@ class PassportViewModel @Inject constructor(
                 val current = withContext(defaultDispatcher) { restoredEdits.applyTo(base) }
                 val newCutout = withContext(defaultDispatcher) { renderer.cutout(working, current) }
                 // A solid mask has no head to find, so framing starts from the whole photo instead.
-                val head = if (removalAvailable && personInMask) withContext(defaultDispatcher) { HeadFraming.measureHead(current) } else null
+                // The face, when one is found, frames the head far better than the silhouette can,
+                // above all in half- and full-length photos.
+                val foundFace = if (removalAvailable && personInMask) faceLocator.locate(working, current) else null
+                val head = if (removalAvailable && personInMask) {
+                    withContext(defaultDispatcher) { HeadFraming.measureHead(current, foundFace) }
+                } else {
+                    null
+                }
 
                 photo = working
+                face = foundFace
                 baseMask = base
                 mask = current
                 edits = restoredEdits
@@ -673,6 +685,7 @@ class PassportViewModel @Inject constructor(
     /** Drops references only. Compose may still be drawing the old cutout, so it isn't recycled. */
     private fun clearImages() {
         photo = null
+        face = null
         baseMask = null
         mask = null
         cutout = null

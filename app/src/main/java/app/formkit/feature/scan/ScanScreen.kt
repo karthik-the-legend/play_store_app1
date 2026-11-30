@@ -1,11 +1,7 @@
 package app.formkit.feature.scan
 
 import android.Manifest
-import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -77,7 +73,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.formkit.R
@@ -87,6 +82,8 @@ import app.formkit.core.imaging.scan.PageCorners
 import app.formkit.core.imaging.scan.PagePoint
 import app.formkit.core.imaging.scan.ScanFilter
 import app.formkit.core.pdf.PaperSize
+import app.formkit.core.ui.components.hasCameraPermission
+import app.formkit.core.ui.components.openAppSettings
 import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.BottomActionBar
 import app.formkit.core.ui.components.NumberField
@@ -222,18 +219,6 @@ fun ScanRoute(
         onCancelWork = viewModel::cancelWork,
         onDismissProblem = viewModel::dismissProblem,
     )
-}
-
-private fun Context.hasCameraPermission(): Boolean =
-    ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-
-private fun Context.openAppSettings() {
-    runCatching {
-        startActivity(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    }
 }
 
 @Composable

@@ -163,6 +163,7 @@
     <string name="signature_tips_title">For the cleanest result</string>
     <string name="signature_tips_body">Use a black or dark blue pen, sign a little bigger than usual, and take the photo in even light without your shadow across the page.</string>
     <string name="signature_no_camera">No camera app found on this phone. Choose a photo instead.</string>
+    <string name="camera_denied_photo">FormKit needs the camera to take a photo. Allow it in Settings, or choose a photo instead.</string>
 
     <!-- Signature: photo -->
     <string name="signature_clean_title">Clean up signature</string>
