@@ -819,8 +819,23 @@ The owner tried 1.0.3 from Play on their phone and reported three things.
 
 Open-source background-removal models looked at for better cut-outs (owner asked): SINet (MIT, about
 0.4 MB, portrait-specific), ormbg (Apache 2.0, general subjects), BiRefNet (MIT, too large for a
-phone), MODNet (licence not verified), RMBG-2.0 (CC BY-NC: not usable in a paid app). None is
-adopted yet: SINet is the candidate to try against the current MediaPipe model on real photos.
+phone), MODNet (licence not verified), RMBG-2.0 (CC BY-NC: not usable in a paid app). SINet was
+then tried against the current model (2026-11-30), both through FormKit's own second pass and
+`MaskRefinement` (ported to Python and checked against the app's masks: identical). Eight photos
+with an exact answer (the Gemini portrait keyed off its studio grey and placed on a dark wall, a
+desk, leaves and the hall banner, close and half-length) and four real ones:
+
+| | Current (MediaPipe selfie) | SINet |
+|---|---|---|
+| Overlap with the true outline (IoU, mean of 8) | 0.962 | 0.955 |
+| Error along the edge (mean, 0–1) | 0.12 | 0.29 |
+| Real photos | clean on 3 of 4 | grabbed the banner and red carpet in the hall photo, store text in the screenshot, and background beside the beard |
+
+SINet won one case, a small person in front of a banner with a printed figure on it, which the
+current model partly kept. Everywhere else its edges were about twice as rough and on real photos it
+took in background. **Kept the current model**; SINet isn't added. `RealPhotoPassportCheck` now also
+writes the raw two-pass confidence (`closer-confidence.f32`) so other models can be compared the same
+way.
 
 Every JVM on this PC now fails with "Unable to establish loopback connection" (Java's AF_UNIX
 socket in %TEMP% is refused). Builds set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:	mp\jdk`.

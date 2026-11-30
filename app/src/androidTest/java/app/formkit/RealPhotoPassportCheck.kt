@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.formkit.core.imaging.AndroidImageCodec
 import app.formkit.core.imaging.PixelSize
 import app.formkit.core.imaging.SourceImageDecoder
+import app.formkit.core.imaging.passport.Confidence
 import app.formkit.core.imaging.passport.FaceBox
 import app.formkit.core.imaging.passport.ForegroundMask
 import app.formkit.core.imaging.passport.HeadFraming
@@ -23,6 +24,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /**
  * Not a regular test: a way to run FormKit's background removal on a real photo and keep what it
@@ -83,6 +86,8 @@ class RealPhotoPassportCheck {
         mark = SystemClock.elapsedRealtime()
         val closer = segmenter.closerConfidence(photo)
         val bothPasses = SystemClock.elapsedRealtime() - mark
+        // The model's raw answer (both passes, before refining), for comparing models off the device.
+        writeConfidence(File(out, "closer-confidence.f32"), closer)
         write(out, "closer-only", photo, ForegroundMask.fromConfidence(closer.width, closer.height, closer.values), renderer)
         val luma = lumaOf(photo)
         mark = SystemClock.elapsedRealtime()
@@ -107,6 +112,14 @@ class RealPhotoPassportCheck {
             ?: Placement.cover(PixelSize(photo.width, photo.height), frame)
         save(File(out, "$name-passport.png"), renderer.render(cutout, placement, frame, Color.WHITE))
         Log.i(TAG, "$name: coverage ${mask.coverage()}, head $head")
+    }
+
+    /** Width and height (little-endian ints), then one little-endian float per pixel. */
+    private fun writeConfidence(file: File, confidence: Confidence) {
+        val buffer = ByteBuffer.allocate(8 + 4 * confidence.values.size).order(ByteOrder.LITTLE_ENDIAN)
+        buffer.putInt(confidence.width).putInt(confidence.height)
+        confidence.values.forEach { buffer.putFloat(it) }
+        file.writeBytes(buffer.array())
     }
 
     private fun lumaOf(bitmap: Bitmap): IntArray {
