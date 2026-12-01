@@ -115,7 +115,11 @@ class PdfCompressor @Inject constructor(
                 onProgress(CompressProgress(CompressProgress.Stage.Compressing, index + 1, pageCount))
                 val rendered = pages.render(index, MAX_RENDER_EDGE)
                 val outcome = try {
-                    SizeTargeter(codec).fit(rendered, SizeTarget(maxBytes = budgets[index], format = OutputFormat.Jpeg, allowDownscale = true))
+                    // Text reads far better a little bigger at lower quality, so the sharpest size wins.
+                    SizeTargeter(codec).fit(
+                        rendered,
+                        SizeTarget(maxBytes = budgets[index], format = OutputFormat.Jpeg, allowDownscale = true, pickSharpest = true),
+                    )
                 } finally {
                     rendered.recycle()
                 }

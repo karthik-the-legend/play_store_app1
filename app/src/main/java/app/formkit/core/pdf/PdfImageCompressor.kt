@@ -71,31 +71,32 @@ class PdfImageCompressor @Inject constructor(
         if (photoCount == 0) return@withContext null
 
         // The harshest level first: if even that's too big, the photos aren't where the size is.
-        val attempts = HashMap<Int, File>()
-        suspend fun attempt(index: Int): Long {
-            val file = File(workDir, "level-$index.pdf")
-            documents.edit(source) { document -> rewrite(document, LEVELS[index], onProgress, file) }
-            attempts[index] = file
-            Log.d(TAG, "${LEVELS[index]}: ${file.length()} bytes for a $maxBytes byte limit")
+        val attempts = HashMap<Level, File>()
+        suspend fun attempt(level: Level): Long {
+            val file = attempts[level] ?: File(workDir, "level-${level.dpi}-${level.quality}.pdf").also { file ->
+                documents.edit(source) { document -> rewrite(document, level, onProgress, file) }
+                attempts[level] = file
+            }
+            Log.d(TAG, "$level: ${file.length()} bytes for a $maxBytes byte limit")
             return file.length()
         }
 
         try {
             val harshest = LEVELS.lastIndex
-            if (attempt(harshest) > maxBytes) return@withContext null
+            if (attempt(LEVELS[harshest]) > maxBytes) return@withContext null
             var fits = harshest
             var low = 0
             var high = harshest - 1
             while (low <= high) {
                 val middle = (low + high) / 2
-                if (attempt(middle) <= maxBytes) {
+                if (attempt(LEVELS[middle]) <= maxBytes) {
                     fits = middle
                     high = middle - 1
                 } else {
                     low = middle + 1
                 }
             }
-            val chosen = checkNotNull(attempts[fits])
+            val chosen = checkNotNull(attempts[fillTheLimit(fits, maxBytes, ::attempt)])
             output.parentFile?.mkdirs()
             chosen.copyTo(output, overwrite = true)
             val pageCount = documents.edit(output) { it.numberOfPages }
@@ -103,6 +104,38 @@ class PdfImageCompressor @Inject constructor(
         } finally {
             attempts.values.forEach { it.delete() }
         }
+    }
+
+    /**
+     * The levels are coarse steps, so the gentlest that fits ([fits]) usually leaves part of the
+     * limit unused. Measured on scanned pages and photos (SSIM at reading size), the sharpest use of
+     * it is the next density up with the quality searched to just fit, as long as that quality stays
+     * at [STEP_UP_MIN_QUALITY] or more; otherwise [fits]'s own density with its quality raised to fit.
+     */
+    private suspend fun fillTheLimit(fits: Int, maxBytes: Long, attempt: suspend (Level) -> Long): Level {
+        if (fits == 0) return LEVELS[0]
+        val up = LEVELS[fits - 1]
+        searchQuality(up.dpi, STEP_UP_MIN_QUALITY, up.quality - 1, maxBytes, attempt)?.let { return it }
+        val level = LEVELS[fits]
+        return searchQuality(level.dpi, level.quality + 1, up.quality - 1, maxBytes, attempt) ?: level
+    }
+
+    /** The highest quality from [low] to [high], in steps of [QUALITY_STEP], that fits at [dpi]; null if none. */
+    private suspend fun searchQuality(dpi: Int, low: Int, high: Int, maxBytes: Long, attempt: suspend (Level) -> Long): Level? {
+        var lo = 0
+        var hi = (high - low) / QUALITY_STEP
+        var best: Level? = null
+        while (lo <= hi) {
+            val middle = (lo + hi) / 2
+            val level = Level(dpi, low + middle * QUALITY_STEP)
+            if (attempt(level) <= maxBytes) {
+                best = level
+                lo = middle + 1
+            } else {
+                hi = middle - 1
+            }
+        }
+        return best
     }
 
     private suspend fun rewrite(document: PDDocument, level: Level, onProgress: (Int, Int) -> Unit, output: File) {
@@ -328,6 +361,8 @@ class PdfImageCompressor @Inject constructor(
 
         /** Under this, a photo's bytes don't move the total; recompressing it would only lose detail. */
         private const val MIN_PHOTO_BYTES = 8 * 1024L
+        private const val STEP_UP_MIN_QUALITY = 48
+        private const val QUALITY_STEP = 3
         private const val KEEP_IF_SAVING_UNDER = 0.95
         private const val ICC_BASED = "ICCBased"
         private const val TAG = "PdfImageCompressor"

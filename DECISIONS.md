@@ -837,6 +837,23 @@ took in background. **Kept the current model**; SINet isn't added. `RealPhotoPas
 writes the raw two-pass confidence (`closer-confidence.f32`) so other models can be compared the same
 way.
 
+**PDF clarity at small limits** (owner: 100 KB looked poor). Two changes, both measured on the
+emulator with `PdfClarityCheck` (SSIM against the original page at 150 DPI, old build vs new):
+- Compress PDF's photo path stepped through fixed levels and took the gentlest that fitted, often
+  well under the limit (2 scanned pages at 100 KB: 84 DPI q45, 84 KB). It now fills the limit: the
+  next density up with quality searched (≥ 48) to just fit, else the same density at higher quality.
+  Simulated over 40–500 KB it never lost on scanned pages and lost at most 0.0014 on photo pages.
+- Pages made into images (Scan to PDF, and Compress PDF's fallback) use Resize's
+  sharpest-size search.
+
+| | Before | After |
+|---|---|---|
+| Scan to PDF, 50 KB | 0.925 | 0.950 |
+| Scan to PDF, 100 KB | 0.961 | 0.974 |
+| Compress PDF (2 scanned pages), 50 KB | 0.886 | 0.888 |
+| Compress PDF (2 scanned pages), 100 KB | 0.938 | 0.940 |
+| Both, 200 KB and up | unchanged (≥ 0.976) | |
+
 Every JVM on this PC now fails with "Unable to establish loopback connection" (Java's AF_UNIX
 socket in %TEMP% is refused). Builds set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:	mp\jdk`.
 
