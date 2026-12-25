@@ -7,8 +7,9 @@ import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
-/** The 8dp grid. Every margin, gap and padding in the app comes from here. */
+/** The 8dp grid (with a 4dp half-step for text pairs). Every margin, gap and padding comes from here. */
 object Spacing {
+    val extraSmall = 4.dp
     val small = 8.dp
     val medium = 16.dp
     val large = 24.dp

@@ -10,6 +10,7 @@
     <string name="home_headline">Get your files form-ready</string>
     <string name="home_subtitle">Photos, signatures and PDFs, sized exactly the way online forms want them.</string>
     <string name="home_privacy_badge">Works offline · Files never leave your phone</string>
+    <string name="home_section_forms">Which form are you filling?</string>
     <string name="home_section_photos">Photos &amp; signatures</string>
     <string name="home_section_pdf">PDF tools</string>
     <string name="home_featured_label">Most used</string>
@@ -33,6 +34,84 @@
     <string name="tool_split_pdf_desc">Pull out just the pages you need</string>
     <string name="tool_pdf_to_images_title">PDF to images</string>
     <string name="tool_pdf_to_images_desc">Save pages as JPEG or PNG</string>
+
+    <!-- Exam forms. Names of exams and bodies stay as people know them. -->
+    <string name="form_ibps" translatable="false">IBPS</string>
+    <string name="form_ibps_covers">Bank PO, Clerk and RRB posts</string>
+    <string name="form_ibps_basis">IBPS CRP PO/MT-XVI notice, 30 June 2026</string>
+    <string name="form_sbi" translatable="false">SBI</string>
+    <string name="form_sbi_covers">PO and Clerk posts</string>
+    <string name="form_sbi_basis">SBI PO notice CRPD/PO/2026-27/09</string>
+    <string name="form_ssc" translatable="false">SSC</string>
+    <string name="form_ssc_covers">CGL, CHSL, CPO and more</string>
+    <string name="form_ssc_basis">SSC CGL 2026</string>
+    <string name="form_rrb" translatable="false">Railway</string>
+    <string name="form_rrb_covers">RRB NTPC, ALP and more</string>
+    <string name="form_rrb_basis">RRB NTPC, CEN 06/2026</string>
+    <string name="form_upsc" translatable="false">UPSC</string>
+    <string name="form_upsc_covers">Civil Services and others</string>
+    <string name="form_upsc_basis">UPSC Civil Services 2026</string>
+    <string name="form_neet" translatable="false">NEET UG</string>
+    <string name="form_neet_covers">Medical entrance, by NTA</string>
+    <string name="form_neet_basis">NEET UG 2026</string>
+    <string name="form_file_photo">Photo</string>
+    <string name="form_file_signature">Signature</string>
+    <string name="form_file_thumb">Left thumb print</string>
+    <string name="form_file_declaration">Handwritten declaration</string>
+    <string name="form_tip_photo">Recent and in colour, against a plain light background. No cap or dark glasses.</string>
+    <string name="form_tip_photo_upsc">Plain white background, with your face filling about three quarters of the photo. Avoid filters and edits.</string>
+    <string name="form_tip_photo_neet">Recent, on a white background, with your face and both ears clear.</string>
+    <string name="form_tip_signature">Black pen on white paper, in your usual handwriting. Block capitals are refused.</string>
+    <string name="form_tip_signature_upsc">Sign three times, one below the other, in black on white paper. Photograph all three together.</string>
+    <string name="form_tip_thumb">Press your left thumb on white paper in black or blue ink.</string>
+    <string name="form_tip_declaration">Copy the text from the notice by hand, in English, in black ink. Not in capitals.</string>
+    <plurals name="form_files_to_upload">
+        <item quantity="one">%1$d file to upload</item>
+        <item quantity="other">%1$d files to upload</item>
+    </plurals>
+    <string name="form_progress">%1$d of %2$d saved on this phone</string>
+    <string name="form_all_ready">Everything is ready</string>
+    <string name="form_rule_kb">%1$d–%2$d KB</string>
+    <string name="form_rule_px">%1$s px</string>
+    <string name="form_rule_px_at_least">at least %1$s px</string>
+    <string name="form_rule_px_range">%1$s to %2$s px</string>
+    <string name="form_rule_px_square">%1$d–%2$d px square</string>
+    <string name="form_rules_two">%1$s ·\u00A0JPG</string>
+    <string name="form_rules_three">%1$s · %2$s ·\u00A0JPG</string>
+    <string name="form_make">Make it</string>
+    <string name="form_make_again">Make again</string>
+    <string name="form_only_resize">Only resize</string>
+    <string name="form_check_file">Check a file</string>
+    <string name="form_live_also_title">Expect a live photo too</string>
+    <string name="form_live_also_body">The site also takes your photo with a camera while you apply. Sit facing a light, in front of a plain wall.</string>
+    <string name="form_live_only_title">No photo to prepare</string>
+    <string name="form_live_only_body">The site takes your photo live with a camera while you apply. A photo of a photo gets refused. Sit facing a light, in front of a plain wall.</string>
+    <string name="form_source_official">Rules from the %1$s.</string>
+    <string name="form_source_guides">Rules for %1$s from exam guides, not read from the official notice.</string>
+    <string name="form_source_check">Forms change every year. Compare with your own notice before you upload; you can edit every number. FormKit isn\'t connected to any exam body.</string>
+    <string name="form_preset_title">Set up for your %1$s %2$s</string>
+    <string name="form_check_passes">Meets the %1$s %2$s rules</string>
+    <string name="form_check_close">Might not pass for %1$s %2$s</string>
+    <string name="form_check_fails">Doesn\'t meet the %1$s %2$s rules</string>
+    <string name="form_check_needs">needs %1$s</string>
+    <string name="form_check_prefers">prefers %1$s</string>
+    <string name="form_check_size_close">very near the edge of %1$s</string>
+    <string name="form_check_jpg" translatable="false">JPG</string>
+    <string name="form_check_not_jpg">Not a JPG</string>
+    <string name="form_check_padded">The picture alone was under %1$d KB, so FormKit added blank data to reach the minimum. The picture itself isn\'t changed.</string>
+    <string name="result_padded">The picture alone was under your minimum, so FormKit added blank data to reach it. The picture itself isn\'t changed.</string>
+    <string name="cd_check_pass">Meets the rule</string>
+    <string name="cd_check_close">Close to the limit</string>
+    <string name="cd_check_fail">Breaks the rule</string>
+    <string name="zoom_open">Zoom in</string>
+    <string name="zoom_close">Close</string>
+
+    <string name="signature_form_asks">What the form asks for</string>
+    <string name="passport_label_title">Print name and date</string>
+    <string name="passport_label_hint">Adds a white strip under the face. Only if your form asks for it.</string>
+    <string name="passport_label_name">Name</string>
+    <string name="passport_label_date">Date photo was taken</string>
+    <string name="passport_label_date_hint">Check it matches the day you took the photo.</string>
 
     <!-- Tool not built yet -->
     <string name="coming_soon_title">Almost ready</string>
@@ -97,7 +176,8 @@
     <string name="resize_dimensions_hint">Enter the width and height from the form.</string>
     <string name="resize_error_dimensions_too_small">Use at least %1$d px on each side.</string>
     <string name="resize_error_dimensions_too_large">Use %1$d px or less on each side.</string>
-    <string name="resize_crop_note">The photo is cropped from the centre to fit this shape.</string>
+    <string name="resize_crop_note">Drag the bright area to choose what stays.</string>
+    <string name="cd_crop_position">Part of the photo to keep</string>
     <string name="resize_section_format">Format</string>
     <string name="resize_format_jpeg_hint">Best for photos. Most forms expect JPEG.</string>
     <string name="resize_format_png_hint">PNG can\'t lower its quality to save space, so only smaller dimensions reduce its size.</string>
@@ -141,7 +221,7 @@
     <string name="resize_stat_change">%1$s → %2$s</string>
     <string name="resize_stat_smaller">%1$d%% smaller</string>
     <string name="resize_stat_not_smaller">Not smaller than the original</string>
-    <string name="resize_result_cropped">Cropped from the centre to %1$s.</string>
+    <string name="resize_result_cropped">Cropped to %1$s.</string>
     <string name="resize_share_chooser">Share photo</string>
 
     <!-- Saving and sharing, shared by every tool -->

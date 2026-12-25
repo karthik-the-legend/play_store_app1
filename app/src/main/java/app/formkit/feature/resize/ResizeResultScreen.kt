@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,10 +31,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.formkit.R
+import app.formkit.core.forms.FormFile
+import app.formkit.core.imaging.OutputFormat
 import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.ExportActionsBar
+import app.formkit.core.ui.components.FormChecklistCard
 import app.formkit.core.ui.components.ProOfferCard
 import app.formkit.core.ui.components.ResultShownEffect
+import app.formkit.core.ui.components.ZoomableResult
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
 import coil3.compose.AsyncImage
@@ -44,6 +49,7 @@ import java.io.File
 internal fun ResizeResultScreen(
     source: SourceImage,
     result: ResizeResult,
+    formFile: FormFile?,
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
@@ -73,6 +79,7 @@ internal fun ResizeResultScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
             ResultHeadline(result)
+            FormChecklistCard(formFile, result.sizeBytes, result.size, result.format == OutputFormat.Jpeg, result.padded)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
                 PreviewTile(
                     label = stringResource(R.string.resize_result_before),
@@ -155,16 +162,13 @@ private fun PreviewTile(
             verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            AsyncImage(
-                model = image,
-                contentDescription = contentDescription,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
-            )
+            ZoomableResult(
+                image,
+                contentDescription,
+                Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainer),
+            ) {
+                AsyncImage(model = image, contentDescription = contentDescription, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            }
             Column {
                 Text(size, style = MaterialTheme.typography.titleMedium)
                 Text(dimensions, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

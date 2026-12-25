@@ -49,7 +49,7 @@ MediaPipe, AdMob, UMP, Play Billing.
   colour jump.
 - **Four text styles:** Display 28sp, Title 18sp, Body 16sp, Label 14sp. All 15 Material slots
   map onto these four, so Material components that choose their own slot stay on-scale.
-- **System font, no bundled fonts.** Saves size and already covers Devanagari and Kannada.
+- **Anek** for Latin text since 2026-12-25 (see "Exam forms and the second design pass"); other scripts use the system font.
 - **Shapes:** cards 16dp, buttons 12dp (buttons set explicitly; Material's default is a pill).
 - **Spacing:** everything comes from `Spacing` (8/16/24/32/48dp).
 - **Icons:** our own stroke icons as vector drawables, plus three standard Material glyphs
@@ -97,11 +97,12 @@ MediaPipe, AdMob, UMP, Play Billing.
   decent quality beats a full-size photo at quality 5. That matters when it's your face on an
   admit card.
 - **Exact dimensions center-crop** to the target shape before scaling, instead of stretching.
-  The result screen says so. A manual crop could come later.
+  The result screen says so. *Since 2026-12-25 the crop can be dragged; the centre is only where it starts.*
 - **JPEG from a transparent image** is flattened onto white first. Otherwise transparent areas
   turn black.
 - **Minimum size:** if the best result under the maximum is still below the minimum, the user
   is told the largest achievable size. We don't pad files with junk bytes to fake a size.
+  *Reversed for JPEG on 2026-12-25: small signatures can't reach a form's minimum any other way. See "Exam forms".*
 - **Decoding** uses `BitmapFactory` with `inSampleSize` (long edge ≤ 4096) plus `ExifInterface`
   for rotation on every API level. One code path; HEIC works from Android 9, the version where
   the platform decoder added it.
@@ -856,6 +857,62 @@ emulator with `PdfClarityCheck` (SSIM against the original page at 150 DPI, old 
 
 Every JVM on this PC now fails with "Unable to establish loopback connection" (Java's AF_UNIX
 socket in %TEMP% is refused). Builds set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:	mp\jdk`.
+
+## Design pass (2026-12-01)
+
+The owner asked for a top-tier design pass. Audit of every screen, light and dark, found that the
+system (one indigo accent, an 8dp grid, few type sizes) was sound, but:
+
+- On every tool's first screen the action was a small outlined button inside a card, while the tip
+  below it was a lavender block: the advice outshouted the action. Lavender also meant three things:
+  tips, the Pro offer and selected chips.
+- Actions sat in different places: Resize in a bottom bar, the other tools mid-screen in a card.
+- Scan's main path for most people (photos already taken) was a small text link.
+- Four type sizes made everything the same weight; button labels at 14sp looked thin.
+
+Changes, all in shared pieces so every screen follows them:
+- **`ToolStartScreen`** (core/ui/components/ToolStart.kt): the tool's icon, a headline and how it
+  works at the top; tips under it; actions pinned to the bottom bar, one filled `PrimaryButton`
+  (the path most people take: choose a photo, or the camera for Scan) and the others as
+  `SecondaryButton`s. All nine tools use it; text stops growing at 600dp on tablets.
+- **`NoticeCard`** moved to core and became a quiet hairline box on the page colour. Lavender is now
+  only for selection and Pro.
+- **Type scale**: Display 30, Headline 22, Title 18/16, Body 16/15/13, Button 15 semibold, Label 13/12.
+  Headings slightly tightened. Spacing gains a 4dp half-step for title/body pairs.
+- Home: the privacy badge and card descriptions use the caption and small body styles.
+
+No behaviour changed; 192 unit tests and the 37 on-device tests (pipelines and navigation) pass.
+
+## Exam forms and the second design pass (2026-12-25)
+
+The owner asked for the best UI and for fixes to what users actually struggle with. Reading exam
+notices, upload guides and competitors' reviews gave this list, and what changed for each:
+
+| Problem | Change |
+|---|---|
+| People don't know their form's numbers, and guides disagree | **Exam forms** on Home: pick IBPS, SBI, SSC, Railway, UPSC or NEET and every tool starts with that form's limits |
+| Files below the *minimum* are refused. A 140×60 signature is about 4 KB at full quality; banks want 10 KB and Railway 30 KB | **Padding** (`JpegPadding`): blank comment blocks bring the file up to the minimum; the pixels don't change, and the result says so |
+| "Minimum 10 KB" was 10,000 bytes, which a site dividing by 1024 calls 9.8 KB and refuses | Minimums count 1024 bytes per KB, maximums still 1000, so a file passes either way |
+| Exact sizes cropped from the centre, cutting off heads | The crop shows on the photo and can be dragged |
+| Nobody can tell why a site refused a file | **Check a file** and a checklist on results: size, pixels, and real format (a PNG renamed .jpg is caught) |
+| Blur is only noticed after uploading | Results open full screen and zoom to 16× |
+| Some forms want name and date printed on the photo | Optional strip in Passport photo. The head guides and the photo move up to make room, so it never covers the chin |
+
+Decisions:
+- **Where the rules came from.** IBPS (CRP PO/MT-XVI, 30.06.2026) and SBI (CRPD/PO/2026-27/09) were
+  read from the notices themselves (SBI's from a copy hosted by a coaching site). SSC, Railway, UPSC
+  and NEET are from several exam guides, because the official pages couldn't be read; the screen says
+  which is which. Guides conflict on UPSC most: photo limit 200 or 300 KB, signature 100 or 300 KB. The smaller
+  figure is used, since it passes both. **Re-check all of these before each release.**
+- **SSC and Railway take the photo live**, so FormKit offers no photo file for them and says why.
+- **UPSC's three signatures** must be signed three times. FormKit doesn't copy one signature three
+  times, because that isn't what the rule asks for.
+- **No logos of exam bodies**, and the screen says FormKit isn't connected to them.
+- **Telephoto 0.19.0** (Apache 2.0) for the zoom viewer. **Anek** (SIL OFL) replaces the system font:
+  four Latin weights, 58 KB each. **Robolectric + Roborazzi** (test only) draw the screens to
+  `app/build/screens` with no emulator. The test process gets `user.home` inside the Gradle home,
+  because Robolectric can't load its files from a user folder with a space in its name.
+- **Light mode:** white cards on a tinted page, instead of grey cards on a near-white one.
 
 ## Size log
 

@@ -32,11 +32,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.formkit.R
+import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.OutputFormat
 import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.ExportActionsBar
+import app.formkit.core.ui.components.FormChecklistCard
 import app.formkit.core.ui.components.ProOfferCard
 import app.formkit.core.ui.components.ResultShownEffect
+import app.formkit.core.ui.components.ZoomableResult
 import app.formkit.core.ui.components.checkerboard
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
@@ -47,6 +50,7 @@ import java.io.File
 @Composable
 internal fun SignatureResultScreen(
     result: SignatureResult,
+    formFile: FormFile?,
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
@@ -111,6 +115,8 @@ internal fun SignatureResultScreen(
                 }
             }
 
+            FormChecklistCard(formFile, result.sizeBytes, result.size, result.format == OutputFormat.Jpeg, result.padded)
+
             Card(
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -123,16 +129,18 @@ internal fun SignatureResultScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     val backdrop = if (transparent) Modifier.checkerboard() else Modifier.background(Color.White)
-                    AsyncImage(
-                        model = File(result.path),
-                        contentDescription = stringResource(R.string.cd_signature_result),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .heightIn(max = 240.dp)
-                            .aspectRatio(result.width.toFloat() / result.height)
-                            .clip(MaterialTheme.shapes.small)
-                            .then(backdrop),
-                    )
+                    ZoomableResult(File(result.path), stringResource(R.string.cd_signature_result), Modifier.clip(MaterialTheme.shapes.small)) {
+                        AsyncImage(
+                            model = File(result.path),
+                            contentDescription = stringResource(R.string.cd_signature_result),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .heightIn(max = 240.dp)
+                                .aspectRatio(result.width.toFloat() / result.height)
+                                .clip(MaterialTheme.shapes.small)
+                                .then(backdrop),
+                        )
+                    }
                 }
             }
 

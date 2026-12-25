@@ -7,12 +7,15 @@ import androidx.lifecycle.viewModelScope
 import app.formkit.core.di.ApplicationScope
 import app.formkit.core.di.IoDispatcher
 import app.formkit.core.export.ImageExports
+import app.formkit.core.forms.ExamForm
+import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.OptionsValidation
 import app.formkit.core.imaging.PixelSize
 import app.formkit.core.imaging.SourceImageDecoder
 import app.formkit.core.imaging.TargetProgress
 import app.formkit.core.storage.SourceImporter
 import app.formkit.core.storage.Workspaces
+import app.formkit.navigation.ToolRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -72,6 +75,9 @@ class ResizeViewModel @Inject constructor(
     @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
 
+    /** The form this file is for, when the user came from one. */
+    val formFile: FormFile? = ExamForm.fileById(savedStateHandle[ToolRoute.FORM_FILE])
+
     private val session = MutableStateFlow(restoreSession())
     private val activity = MutableStateFlow(Activity())
     private val _events = Channel<ResizeEvent>(Channel.BUFFERED)
@@ -128,7 +134,13 @@ class ResizeViewModel @Inject constructor(
                     SourceImage(imported.file.path, imported.displayName, imported.sizeBytes, size.width, size.height)
                 }
                 val previousWorkspace = session.value.workspace
-                updateSession { it.copy(workspace = workspace.path, source = source, result = null) }
+                updateSession { it.copy(
+                        workspace = workspace.path,
+                        source = source,
+                        result = null,
+                        // A new photo starts from its centre, not the last one's crop.
+                        options = it.options.copy(cropX = 0.5f, cropY = 0.5f),
+                    ) }
                 previousWorkspace?.let(::deleteWorkspaceLater)
             } catch (e: CancellationException) {
                 deleteWorkspaceLater(workspace.path)
@@ -161,7 +173,7 @@ class ResizeViewModel @Inject constructor(
                     // A fresh name each run, so image previews never show a stale cached result.
                     File(workspace, "$RESULT_PREFIX${System.currentTimeMillis()}.${target.format.extension}")
                 }
-                val outcome = processor.resize(File(source.path), target, output) { progress ->
+                val outcome = processor.resize(File(source.path), target, output, current.options.cropX, current.options.cropY) { progress ->
                     activity.update { it.copy(progress = progress) }
                 }
                 when (outcome) {
@@ -176,6 +188,7 @@ class ResizeViewModel @Inject constructor(
                                 format = target.format,
                                 maxBytes = target.maxBytes,
                                 cropped = outcome.cropped,
+                                padded = outcome.padded,
                             ),
                         )
                     }
@@ -233,6 +246,7 @@ class ResizeViewModel @Inject constructor(
                     format = result.format,
                     maxBytes = result.maxBytes,
                     size = result.size,
+                    formFile = formFile?.id,
                 )
                 updateSession { s ->
                     s.copy(result = s.result?.copy(savedUri = exported.uri.toString(), savedName = exported.displayName))
@@ -293,7 +307,7 @@ class ResizeViewModel @Inject constructor(
     private fun restoreSession(): ResizeSession =
         savedStateHandle.get<String>(KEY_SESSION)
             ?.let { runCatching { sessionJson.decodeFromString(ResizeSession.serializer(), it) }.getOrNull() }
-            ?: ResizeSession()
+            ?: ResizeSession(options = formFile?.let(ResizeOptions::forForm) ?: ResizeOptions())
 
     private data class Activity(
         val isImporting: Boolean = false,

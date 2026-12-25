@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.formkit.R
+import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.OptionsError
 import app.formkit.core.imaging.OptionsValidation
 import app.formkit.core.imaging.TargetInput
@@ -72,6 +74,13 @@ import app.formkit.core.ui.components.Section
 import app.formkit.core.ui.components.rememberStorageAwareSave
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.shareFile
+import app.formkit.core.ui.components.ActionRow
+import app.formkit.core.ui.components.FormPresetNote
+import app.formkit.core.ui.components.MinimumSize
+import app.formkit.core.ui.components.NoticeCard
+import app.formkit.core.ui.components.OptionRow
+import app.formkit.core.ui.components.SecondaryButton
+import app.formkit.core.ui.components.ToolStartScreen
 import app.formkit.core.ui.theme.Spacing
 
 @Composable
@@ -81,6 +90,7 @@ fun SignatureRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -104,17 +114,17 @@ fun SignatureRoute(
                     camera.launch(event.uri)
                 } catch (_: ActivityNotFoundException) {
                     viewModel.onPhotoCaptured(false)
-                    snackbarHostState.showSnackbar(context.getString(R.string.signature_no_camera))
+                    snackbarHostState.showSnackbar(resources.getString(R.string.signature_no_camera))
                 } catch (_: SecurityException) {
                     // The permission was taken away between asking and launching.
                     viewModel.onPhotoCaptured(false)
                     showCameraDenied(snackbarHostState, cameraDenied, cameraSettings, context)
                 }
                 is SignatureEvent.Saved ->
-                    snackbarHostState.showSnackbar(context.getString(R.string.export_saved, event.displayName))
+                    snackbarHostState.showSnackbar(resources.getString(R.string.export_saved, event.displayName))
                 is SignatureEvent.Share ->
-                    if (!context.shareFile(event.uri, event.mimeType, context.getString(R.string.signature_share_chooser))) {
-                        snackbarHostState.showSnackbar(context.getString(R.string.error_no_share_app))
+                    if (!context.shareFile(event.uri, event.mimeType, resources.getString(R.string.signature_share_chooser))) {
+                        snackbarHostState.showSnackbar(resources.getString(R.string.error_no_share_app))
                     }
             }
         }
@@ -127,6 +137,7 @@ fun SignatureRoute(
             BackHandler(onBack = viewModel::backToEditing)
             SignatureResultScreen(
                 result = result,
+                formFile = viewModel.formFile,
                 isSaving = state.isSaving,
                 snackbarHostState = snackbarHostState,
                 onBack = viewModel::backToEditing,
@@ -165,6 +176,7 @@ fun SignatureRoute(
             )
         }
         else -> SignatureStartScreen(
+            formFile = viewModel.formFile,
             snackbarHostState = snackbarHostState,
             isLoadingPhoto = state.isLoadingPhoto,
             onBack = onBack,
@@ -180,9 +192,9 @@ fun SignatureRoute(
     state.problem?.let { SignatureProblemDialog(it, onDismiss = viewModel::dismissProblem) }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SignatureStartScreen(
+    formFile: FormFile?,
     snackbarHostState: SnackbarHostState,
     isLoadingPhoto: Boolean,
     onBack: () -> Unit,
@@ -190,109 +202,26 @@ private fun SignatureStartScreen(
     onChoosePhoto: () -> Unit,
     onDraw: () -> Unit,
 ) {
-    Scaffold(
-        topBar = { BackTopBar(stringResource(R.string.tool_signature_title), onBack) },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.medium, vertical = Spacing.small),
-            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-        ) {
-            ChoiceCard(
-                icon = R.drawable.ic_camera,
-                title = stringResource(R.string.signature_photo_title),
-                body = stringResource(R.string.signature_photo_body),
-            ) {
-                if (isLoadingPhoto) {
-                    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                        OutlinedButton(
-                            onClick = onTakePhoto,
-                            shape = MaterialTheme.shapes.small,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.signature_take_photo), textAlign = TextAlign.Center)
-                        }
-                        OutlinedButton(
-                            onClick = onChoosePhoto,
-                            shape = MaterialTheme.shapes.small,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.signature_choose_photo), textAlign = TextAlign.Center)
-                        }
-                    }
-                }
+    ToolStartScreen(
+        title = stringResource(R.string.tool_signature_title),
+        icon = R.drawable.ic_tool_signature,
+        heading = stringResource(R.string.signature_photo_title),
+        body = stringResource(R.string.signature_photo_body),
+        isLoading = isLoadingPhoto,
+        snackbarHostState = snackbarHostState,
+        onBack = onBack,
+        actions = {
+            PrimaryButton(stringResource(R.string.signature_choose_photo), onChoosePhoto, Modifier.fillMaxWidth())
+            ActionRow {
+                SecondaryButton(stringResource(R.string.signature_take_photo), onTakePhoto, Modifier.weight(1f))
+                SecondaryButton(stringResource(R.string.signature_draw_action), onDraw, Modifier.weight(1f))
             }
-            ChoiceCard(
-                icon = R.drawable.ic_draw,
-                title = stringResource(R.string.signature_draw_title),
-                body = stringResource(R.string.signature_draw_body),
-            ) {
-                PrimaryButton(stringResource(R.string.signature_draw_action), onDraw, Modifier.fillMaxWidth())
-            }
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(Spacing.medium),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.small),
-                ) {
-                    Text(stringResource(R.string.signature_tips_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.signature_tips_body), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChoiceCard(
-    @DrawableRes icon: Int,
-    title: String,
-    body: String,
-    actions: @Composable () -> Unit,
-) {
-    Card(
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth(),
+        },
     ) {
-        Column(
-            modifier = Modifier.padding(Spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-            ) {
-                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(icon),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
-                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            }
-            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            actions()
-        }
+        FormPresetNote(formFile)
+        if (formFile != null) NoticeCard(stringResource(R.string.signature_form_asks), stringResource(formFile.tip))
+        OptionRow(R.drawable.ic_draw, stringResource(R.string.signature_draw_title), stringResource(R.string.signature_draw_body))
+        NoticeCard(stringResource(R.string.signature_tips_title), stringResource(R.string.signature_tips_body))
     }
 }
 
@@ -554,6 +483,9 @@ private fun SignatureOutputOptions(
                     hint = stringResource(R.string.resize_custom_size_hint),
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+            if (options.hasSizeLimit && options.background == SignatureBackground.White) {
+                MinimumSize(options.minKb, { typed -> onOptionsChange { it.copy(minKb = typed) } }, errors)
             }
         }
 

@@ -26,6 +26,8 @@ data class ExportRecord(
     val width: Int? = null,
     val height: Int? = null,
     val createdAtMillis: Long,
+    /** Which file of which form this was made for (a FormFile id), if any. */
+    val formFile: String? = null,
 )
 
 @Serializable

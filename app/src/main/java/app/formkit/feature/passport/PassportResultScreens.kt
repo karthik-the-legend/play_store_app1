@@ -57,14 +57,17 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.formkit.R
+import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.PixelSize
 import app.formkit.core.imaging.passport.PrintSheets
 import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.BottomActionBar
 import app.formkit.core.ui.components.ExportActionsBar
 import app.formkit.core.ui.components.PrimaryButton
+import app.formkit.core.ui.components.FormChecklistCard
 import app.formkit.core.ui.components.ProOfferCard
 import app.formkit.core.ui.components.ResultShownEffect
+import app.formkit.core.ui.components.ZoomableResult
 import app.formkit.core.ui.components.Section
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
@@ -77,6 +80,7 @@ import java.io.File
 @Composable
 internal fun PassportResultScreen(
     result: PassportPhotoResult,
+    formFile: FormFile?,
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
@@ -116,21 +120,24 @@ internal fun PassportResultScreen(
                 sizeBytes = result.sizeBytes,
                 details = stringResource(R.string.passport_result_details, result.size.toString(), physical, result.dpi),
             )
+            FormChecklistCard(formFile, result.sizeBytes, result.size, isJpeg = true, padded = result.padded)
             Card(
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Box(Modifier.fillMaxWidth().padding(Spacing.medium), contentAlignment = Alignment.Center) {
-                    AsyncImage(
-                        model = File(result.path),
-                        contentDescription = stringResource(R.string.cd_passport_result),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .heightIn(max = 320.dp)
-                            .aspectRatio(result.width.toFloat() / result.height)
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    )
+                    ZoomableResult(File(result.path), stringResource(R.string.cd_passport_result)) {
+                        AsyncImage(
+                            model = File(result.path),
+                            contentDescription = stringResource(R.string.cd_passport_result),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .heightIn(max = 320.dp)
+                                .aspectRatio(result.width.toFloat() / result.height)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        )
+                    }
                 }
             }
             Card(

@@ -93,7 +93,7 @@ import app.formkit.core.ui.components.rememberStorageAwareSave
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
 import app.formkit.feature.pdf.common.ChipChoice
-import app.formkit.feature.pdf.common.NoticeCard
+import app.formkit.core.ui.components.NoticeCard
 import app.formkit.feature.pdf.common.PdfPreviewCard
 import app.formkit.feature.pdf.common.PdfResultLayout
 import app.formkit.feature.pdf.common.PdfToolDialogs
@@ -240,10 +240,9 @@ private fun ScanStartScreen(
         snackbarHostState = snackbarHostState,
         onBack = onBack,
         onPick = if (hasCamera) onScan else onPickPhotos,
+        secondaryLabel = if (hasCamera) stringResource(R.string.scan_start_photos) else null,
+        onSecondary = onPickPhotos,
     ) {
-        if (hasCamera) {
-            TextButton(onClick = onPickPhotos) { Text(stringResource(R.string.scan_start_photos)) }
-        }
         NoticeCard(stringResource(R.string.scan_tips_title), stringResource(R.string.scan_tips_body))
     }
 }

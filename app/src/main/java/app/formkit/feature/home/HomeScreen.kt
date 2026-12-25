@@ -8,9 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -33,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -40,8 +45,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.formkit.R
+import app.formkit.core.forms.ExamForm
+import app.formkit.core.forms.FileKind
+import app.formkit.core.ui.components.FormBox
 import app.formkit.core.ui.theme.FormKitTheme
 import app.formkit.core.ui.theme.Spacing
 
@@ -49,6 +58,7 @@ import app.formkit.core.ui.theme.Spacing
 @Composable
 fun HomeScreen(
     onToolClick: (Tool) -> Unit,
+    onFormClick: (ExamForm) -> Unit = {},
     onRecentFilesClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -86,9 +96,11 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
             fullWidth { HomeHeader() }
-            fullWidth { FeaturedToolCard(tool = Tool.featured, onClick = { onToolClick(Tool.featured) }) }
+            fullWidth { SectionLabel(stringResource(R.string.home_section_forms)) }
+            fullWidth { FormShelf(onFormClick) }
 
             fullWidth { SectionLabel(stringResource(R.string.home_section_photos)) }
+            fullWidth { FeaturedToolCard(tool = Tool.featured, onClick = { onToolClick(Tool.featured) }) }
             items(Tool.entries.filter { it.category == Tool.Category.Photo && it != Tool.featured }) { tool ->
                 ToolCard(tool = tool, onClick = { onToolClick(tool) })
             }
@@ -139,7 +151,7 @@ private fun HomeHeader() {
                 )
                 Text(
                     text = stringResource(R.string.home_privacy_badge),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -147,11 +159,62 @@ private fun HomeHeader() {
     }
 }
 
+/** The forms, swiped sideways out to the screen's edges. */
+@Composable
+private fun FormShelf(onFormClick: (ExamForm) -> Unit) {
+    LazyRow(
+        modifier = Modifier.bleed(Spacing.medium),
+        contentPadding = PaddingValues(horizontal = Spacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small + Spacing.extraSmall),
+    ) {
+        items(ExamForm.entries, key = { it.id }) { form -> FormCard(form, onClick = { onFormClick(form) }) }
+    }
+}
+
+/** A tiny application form: its boxes in their true shapes, then whose it is. */
+@Composable
+private fun FormCard(form: ExamForm, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = Modifier.width(148.dp),
+    ) {
+        Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            Row(
+                modifier = Modifier.height(48.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                // Two boxes say "photo and signature" at a glance; four would be too small to read.
+                form.files.take(2).forEach { file -> FormBox(file, image = null, long = if (file.kind == FileKind.Photo) 48.dp else 56.dp) }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
+                Text(stringResource(form.title), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    stringResource(form.covers),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    minLines = if (LocalDensity.current.fontScale > 1.3f) 3 else 2,
+                    maxLines = 3,
+                )
+            }
+        }
+    }
+}
+
+/** Lets a row inside the grid's side padding scroll right to the screen's edges. */
+private fun Modifier.bleed(side: Dp) = layout { measurable, constraints ->
+    val extra = side.roundToPx() * 2
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extra, maxWidth = constraints.maxWidth + extra))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+}
+
 @Composable
 private fun SectionLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleLarge,
         modifier = Modifier
             .padding(top = Spacing.small)
             .semantics { heading() },
@@ -190,11 +253,11 @@ private fun FeaturedToolCard(tool: Tool, onClick: () -> Unit) {
                     Text(
                         text = stringResource(R.string.home_featured_label),
                         style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = Spacing.small + 4.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = Spacing.small + Spacing.extraSmall, vertical = Spacing.extraSmall),
                     )
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
                 Text(stringResource(tool.title), style = MaterialTheme.typography.titleLarge)
                 Text(
                     text = stringResource(tool.description),
@@ -232,7 +295,7 @@ private fun ToolCard(tool: Tool, onClick: () -> Unit) {
             )
             Text(
                 text = stringResource(tool.description),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

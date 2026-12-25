@@ -11,6 +11,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import app.formkit.feature.forms.FormRouteScreen
 import app.formkit.feature.home.HomeScreen
 import app.formkit.feature.home.Tool
 import app.formkit.feature.onboarding.OnboardingScreen
@@ -31,7 +32,21 @@ import kotlinx.serialization.Serializable
 @Serializable data object HomeRoute
 @Serializable data object RecentFilesRoute
 @Serializable data object SettingsRoute
-@Serializable data class ToolRoute(val tool: Tool)
+/** [formFile] is the FormFile id whose rules the tool starts with, or null for its usual settings. */
+@Serializable
+data class ToolRoute(val tool: Tool, val formFile: String? = null) {
+    companion object {
+        /** The key view models find [formFile] under in their SavedStateHandle. */
+        const val FORM_FILE = "formFile"
+    }
+}
+
+@Serializable
+data class FormRoute(val formId: String) {
+    companion object {
+        const val FORM_ID = "formId"
+    }
+}
 
 private const val TRANSITION_MILLIS = 300
 
@@ -65,8 +80,16 @@ fun FormKitNavHost(
         composable<HomeRoute> {
             HomeScreen(
                 onToolClick = { tool -> navController.navigate(ToolRoute(tool)) { launchSingleTop = true } },
+                onFormClick = { form -> navController.navigate(FormRoute(form.id)) { launchSingleTop = true } },
                 onRecentFilesClick = dropUnlessResumed { navController.navigate(RecentFilesRoute) },
                 onSettingsClick = dropUnlessResumed { navController.navigate(SettingsRoute) },
+            )
+        }
+
+        composable<FormRoute> {
+            FormRouteScreen(
+                onBack = dropUnlessResumed { navController.popBackStack() },
+                onMake = { file, tool -> navController.navigate(ToolRoute(tool, file.id)) { launchSingleTop = true } },
             )
         }
 

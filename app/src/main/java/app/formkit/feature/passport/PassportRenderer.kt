@@ -80,7 +80,7 @@ class PassportRenderer @Inject constructor(
     }
 
     /** The finished photo: the background colour with the cut-out person placed on it. */
-    fun render(cutout: Bitmap, placement: Placement, frame: PixelSize, background: Int): Bitmap {
+    fun render(cutout: Bitmap, placement: Placement, frame: PixelSize, background: Int, label: List<String> = emptyList()): Bitmap {
         val scale = placement.scaleFor(frame)
         val output = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(output)
@@ -115,6 +115,8 @@ class PassportRenderer @Inject constructor(
         }
         // Shrinking softens a sharp photo; a light unsharp mask brings back the crispness.
         if (reduction >= SHARPEN_FROM_REDUCTION) codec.sharpenInPlace(output)
+        // After sharpening, which would put halos around the letters.
+        PhotoLabel.draw(canvas, frame.width.toFloat(), frame.height.toFloat(), label)
         return output
     }
 

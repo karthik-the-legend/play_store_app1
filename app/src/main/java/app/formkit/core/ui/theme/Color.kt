@@ -5,6 +5,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 // One accent (deep indigo); everything else is a near-neutral grey with a faint indigo cast.
+// In light mode cards are white on a tinted page, so they read as sheets of paper without borders.
 // Dynamic colour is deliberately not used, so the app looks the same on every phone.
 
 internal val LightColors = lightColorScheme(
@@ -21,9 +22,9 @@ internal val LightColors = lightColorScheme(
     onTertiary = Color(0xFFFFFFFF),
     tertiaryContainer = Color(0xFFE2E0F9),
     onTertiaryContainer = Color(0xFF191A2C),
-    background = Color(0xFFFBFBFE),
+    background = Color(0xFFF5F5FA),
     onBackground = Color(0xFF1B1B21),
-    surface = Color(0xFFFBFBFE),
+    surface = Color(0xFFF5F5FA),
     onSurface = Color(0xFF1B1B21),
     surfaceVariant = Color(0xFFE4E1EC),
     onSurfaceVariant = Color(0xFF47464F),
@@ -37,10 +38,10 @@ internal val LightColors = lightColorScheme(
     outline = Color(0xFF787680),
     outlineVariant = Color(0xFFC8C5D0),
     scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFFFBFBFE),
+    surfaceBright = Color(0xFFFFFFFF),
     surfaceDim = Color(0xFFDBD9E0),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF5F4FA),
+    surfaceContainerLow = Color(0xFFFFFFFF),
     surfaceContainer = Color(0xFFEFEEF4),
     surfaceContainerHigh = Color(0xFFE9E8EF),
     surfaceContainerHighest = Color(0xFFE3E2E9),

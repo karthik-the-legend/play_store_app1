@@ -140,8 +140,11 @@ class AndroidImageCodec @Inject constructor() : ImageCodec<Bitmap> {
     }
 }
 
-/** Crops the centre of [source] to [target]'s shape. Returns [source] itself if the shapes already match. */
-fun centerCropToAspect(source: Bitmap, target: PixelSize): Bitmap {
+/**
+ * Crops [source] to [target]'s shape. [x] and [y] say which part to keep, from 0 (left, top) to 1
+ * (right, bottom); 0.5 is the centre. Returns [source] itself if the shapes already match.
+ */
+fun cropToAspect(source: Bitmap, target: PixelSize, x: Float = 0.5f, y: Float = 0.5f): Bitmap {
     val sourceRatio = source.width.toDouble() / source.height
     val targetRatio = target.aspectRatio
     if (abs(sourceRatio - targetRatio) / targetRatio < ASPECT_TOLERANCE) return source
@@ -150,7 +153,9 @@ fun centerCropToAspect(source: Bitmap, target: PixelSize): Bitmap {
     } else {
         source.width to (source.width / targetRatio).roundToInt().coerceIn(1, source.height)
     }
-    return Bitmap.createBitmap(source, (source.width - width) / 2, (source.height - height) / 2, width, height)
+    val left = ((source.width - width) * x.coerceIn(0f, 1f)).roundToInt()
+    val top = ((source.height - height) * y.coerceIn(0f, 1f)).roundToInt()
+    return Bitmap.createBitmap(source, left, top, width, height)
 }
 
 /** JPEG has no transparency; without this, transparent pixels come out black. */

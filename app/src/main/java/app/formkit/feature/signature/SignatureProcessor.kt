@@ -37,7 +37,7 @@ class CleanedSignature(
 )
 
 sealed interface SignatureOutcome {
-    data class Done(val file: File, val sizeBytes: Long, val size: PixelSize) : SignatureOutcome
+    data class Done(val file: File, val sizeBytes: Long, val size: PixelSize, val padded: Boolean) : SignatureOutcome
     data class TooLarge(val smallestBytes: Long, val size: PixelSize) : SignatureOutcome
     data object NoInk : SignatureOutcome
 }
@@ -110,10 +110,10 @@ class SignatureProcessor @Inject constructor(
                     output.writeBytes(outcome.bytes)
                     val written = output.length()
                     check(written <= target.maxBytes) { "Wrote $written bytes, over the ${target.maxBytes} byte limit" }
-                    SignatureOutcome.Done(output, written, outcome.size)
+                    SignatureOutcome.Done(output, written, outcome.size, outcome.padded)
                 }
                 is TargetOutcome.TooLarge -> SignatureOutcome.TooLarge(outcome.smallestBytes, outcome.size)
-                // Signature targets never set a minimum.
+                // Only JPEG signatures get a minimum, and JPEG can always be padded up to it.
                 is TargetOutcome.TooSmall -> error("Unexpected minimum-size result")
             }
         } finally {

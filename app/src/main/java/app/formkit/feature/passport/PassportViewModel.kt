@@ -9,6 +9,8 @@ import app.formkit.core.di.ApplicationScope
 import app.formkit.core.di.DefaultDispatcher
 import app.formkit.core.di.IoDispatcher
 import app.formkit.core.export.ImageExports
+import app.formkit.core.forms.ExamForm
+import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.AndroidImageCodec
 import app.formkit.core.imaging.OptionsValidation
 import app.formkit.core.imaging.OutputFormat
@@ -34,6 +36,7 @@ import app.formkit.core.imaging.passport.PrintSheets
 import app.formkit.core.storage.FileExporter
 import app.formkit.core.storage.SourceImporter
 import app.formkit.core.storage.Workspaces
+import app.formkit.navigation.ToolRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -110,6 +113,9 @@ class PassportViewModel @Inject constructor(
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
+
+    /** The form this file is for, when the user came from one. */
+    val formFile: FormFile? = ExamForm.fileById(savedStateHandle[ToolRoute.FORM_FILE])
 
     private val session = MutableStateFlow(restoreSession())
     private val activity = MutableStateFlow(Activity())
@@ -278,7 +284,12 @@ class PassportViewModel @Inject constructor(
     }
 
     fun updateOptions(transform: (PassportOptions) -> PassportOptions) {
-        updateSession { it.copy(options = transform(it.options)) }
+        updateSession {
+            val options = transform(it.options)
+            // The name strip takes its space from the photo, so the face moves up out of its way.
+            val room = PhotoLabel.shareAbove(options.labelLines.size) / PhotoLabel.shareAbove(it.options.labelLines.size)
+            it.copy(options = options, placement = if (room == 1f) it.placement else it.placement?.scaledFromTop(room))
+        }
     }
 
     // Creating files
@@ -297,7 +308,7 @@ class PassportViewModel @Inject constructor(
                 val workspace = ensureWorkspace()
                 val output = freshFile(workspace, PHOTO_PREFIX, "jpg")
                 val outcome = withContext(defaultDispatcher) {
-                    val rendered = renderer.render(currentCutout, placement, frame, current.options.backgroundColor)
+                    val rendered = renderer.render(currentCutout, placement, frame, current.options.backgroundColor, current.options.labelLines)
                     try {
                         SizeTargeter(codec).fit(rendered, target)
                     } finally {
@@ -320,6 +331,7 @@ class PassportViewModel @Inject constructor(
                                     dpi = dpi,
                                     maxBytes = if (current.options.hasSizeLimit) target.maxBytes else null,
                                     quality = outcome.quality,
+                                    padded = outcome.padded,
                                 ),
                                 sheet = null,
                                 step = PassportStep.Result,
@@ -370,7 +382,7 @@ class PassportViewModel @Inject constructor(
                 val output = freshFile(workspace, SHEET_PREFIX, format.extension)
                 val preview = if (format == SheetFormat.Jpeg) output else File(output.path.substringBeforeLast('.') + "-preview.jpg")
                 withContext(defaultDispatcher) {
-                    val rendered = renderer.render(currentCutout, placement, frame, options.backgroundColor)
+                    val rendered = renderer.render(currentCutout, placement, frame, options.backgroundColor, options.labelLines)
                     val sheet = try {
                         renderer.renderSheet(rendered, layout, watermark)
                     } finally {
@@ -418,7 +430,7 @@ class PassportViewModel @Inject constructor(
         val result = session.value.photo ?: return
         if (result.savedUri != null || activity.value.isSaving) return
         runSave {
-            val exported = exports.save(File(result.path), passportFileName(result.sizeBytes, result.size), OutputFormat.Jpeg, result.maxBytes, result.size)
+            val exported = exports.save(File(result.path), passportFileName(result.sizeBytes, result.size), OutputFormat.Jpeg, result.maxBytes, result.size, formFile = formFile?.id)
             updateSession { s -> s.copy(photo = s.photo?.copy(savedUri = exported.uri.toString(), savedName = exported.displayName)) }
             _events.send(PassportEvent.Saved(exported.displayName, inDocuments = false))
         }
@@ -717,7 +729,7 @@ class PassportViewModel @Inject constructor(
     private fun restoreSession(): PassportSession =
         savedStateHandle.get<String>(KEY_SESSION)
             ?.let { runCatching { json.decodeFromString(PassportSession.serializer(), it) }.getOrNull() }
-            ?: PassportSession()
+            ?: PassportSession(options = formFile?.let(PassportOptions::forForm) ?: PassportOptions())
 
     private data class Activity(
         val cutout: Bitmap? = null,

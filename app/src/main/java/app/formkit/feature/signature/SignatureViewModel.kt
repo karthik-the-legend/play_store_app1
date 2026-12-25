@@ -8,11 +8,14 @@ import androidx.lifecycle.viewModelScope
 import app.formkit.core.di.ApplicationScope
 import app.formkit.core.di.IoDispatcher
 import app.formkit.core.export.ImageExports
+import app.formkit.core.forms.ExamForm
+import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.OptionsValidation
 import app.formkit.core.imaging.PixelSize
 import app.formkit.core.storage.FileExporter
 import app.formkit.core.storage.SourceImporter
 import app.formkit.core.storage.Workspaces
+import app.formkit.navigation.ToolRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -74,6 +77,9 @@ class SignatureViewModel @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
+
+    /** The form this file is for, when the user came from one. */
+    val formFile: FormFile? = ExamForm.fileById(savedStateHandle[ToolRoute.FORM_FILE])
 
     private val session = MutableStateFlow(restoreSession())
     private val activity = MutableStateFlow(Activity())
@@ -242,6 +248,7 @@ class SignatureViewModel @Inject constructor(
                                 height = outcome.size.height,
                                 format = target.format,
                                 maxBytes = if (current.options.hasSizeLimit) target.maxBytes else null,
+                                padded = outcome.padded,
                             ),
                         )
                     }
@@ -395,7 +402,7 @@ class SignatureViewModel @Inject constructor(
     private fun restoreSession(): SignatureSession =
         savedStateHandle.get<String>(KEY_SESSION)
             ?.let { runCatching { sessionJson.decodeFromString(SignatureSession.serializer(), it) }.getOrNull() }
-            ?: SignatureSession()
+            ?: SignatureSession(options = formFile?.let(SignatureOptions::forForm) ?: SignatureOptions())
 
     private data class Activity(
         val preview: Bitmap? = null,

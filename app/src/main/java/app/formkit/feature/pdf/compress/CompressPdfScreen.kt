@@ -36,7 +36,7 @@ import app.formkit.core.ui.components.rememberStorageAwareSave
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
 import app.formkit.feature.pdf.common.ChipChoice
-import app.formkit.feature.pdf.common.NoticeCard
+import app.formkit.core.ui.components.NoticeCard
 import app.formkit.feature.pdf.common.PDF_MIME
 import app.formkit.feature.pdf.common.PdfPreviewCard
 import app.formkit.feature.pdf.common.PdfResultLayout

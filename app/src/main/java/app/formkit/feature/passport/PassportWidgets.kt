@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -85,6 +87,7 @@ fun PassportPreview(
     placement: Placement?,
     background: Color,
     guide: HeadGuide,
+    label: List<String>,
     mode: EditorMode,
     brushRadius: Dp,
     isBusy: Boolean,
@@ -227,6 +230,7 @@ fun PassportPreview(
                                 drawImage(cutout, filterQuality = FilterQuality.High)
                             }
                         }
+                        drawIntoCanvas { PhotoLabel.draw(it.nativeCanvas, size.width, size.height, label) }
                         drawHeadGuides(guide, lineScale = 1f / viewScale)
                     }
                 }

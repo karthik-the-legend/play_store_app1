@@ -53,10 +53,12 @@ import app.formkit.core.ui.components.ExportActionsBar
 import app.formkit.core.ui.components.ProOfferCard
 import app.formkit.core.ui.components.ResultShownEffect
 import app.formkit.core.ui.formatSize
+import app.formkit.core.ui.components.PrimaryButton
+import app.formkit.core.ui.components.SecondaryButton
+import app.formkit.core.ui.components.ToolStartScreen
 import app.formkit.core.ui.theme.Spacing
 
-/** The first screen of a PDF tool: what it does and the button that picks files. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The first screen of a PDF tool: what it does, and the button that picks files at the bottom. */
 @Composable
 fun PdfToolStartScreen(
     title: String,
@@ -68,64 +70,24 @@ fun PdfToolStartScreen(
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onPick: () -> Unit,
+    secondaryLabel: String? = null,
+    onSecondary: () -> Unit = {},
     footer: @Composable ColumnScope.() -> Unit = {},
 ) {
-    Scaffold(
-        topBar = { BackTopBar(title, onBack) },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.medium, vertical = Spacing.small),
-            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-        ) {
-            Card(
-                shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
-                            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                                Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-                            }
-                        }
-                        Text(heading, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    }
-                    Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (isLoading) {
-                        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    } else {
-                        OutlinedButton(
-                            onClick = onPick,
-                            shape = MaterialTheme.shapes.small,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) { Text(pickLabel) }
-                    }
-                }
-            }
-            footer()
-        }
-    }
-}
-
-/** A notice in the secondary container colour, for things the user should know before starting. */
-@Composable
-fun NoticeCard(title: String, body: String, modifier: Modifier = Modifier) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(body, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
+    ToolStartScreen(
+        title = title,
+        icon = icon,
+        heading = heading,
+        body = body,
+        isLoading = isLoading,
+        snackbarHostState = snackbarHostState,
+        onBack = onBack,
+        actions = {
+            PrimaryButton(pickLabel, onPick, Modifier.fillMaxWidth())
+            if (secondaryLabel != null) SecondaryButton(secondaryLabel, onSecondary, Modifier.fillMaxWidth())
+        },
+        content = footer,
+    )
 }
 
 /** "3 pages · 1.2 MB" */

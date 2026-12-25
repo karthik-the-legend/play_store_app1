@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -71,15 +72,16 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is SettingsEvent.TempFilesCleared -> snackbarHostState.showSnackbar(
                     if (event.freedBytes > 0) {
-                        context.getString(R.string.settings_temp_files_cleared, context.formatSize(event.freedBytes))
+                        resources.getString(R.string.settings_temp_files_cleared, context.formatSize(event.freedBytes))
                     } else {
-                        context.getString(R.string.settings_temp_files_nothing)
+                        resources.getString(R.string.settings_temp_files_nothing)
                     },
                 )
             }

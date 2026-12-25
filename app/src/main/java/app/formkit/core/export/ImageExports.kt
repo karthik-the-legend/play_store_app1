@@ -34,9 +34,10 @@ class ImageExports @Inject constructor(
         maxBytes: Long?,
         size: PixelSize,
         subfolder: String? = null,
+        formFile: String? = null,
     ): ExportedFile {
         val exported = exporter.saveImage(file, displayName, format.mimeType, maxBytes, subfolder)
-        record(exported, format.mimeType, size)
+        record(exported, format.mimeType, size, formFile)
         return exported
     }
 
@@ -55,7 +56,7 @@ class ImageExports @Inject constructor(
         exporter.shareableUri(named)
     }
 
-    private suspend fun record(exported: ExportedFile, mimeType: String, size: PixelSize?) {
+    private suspend fun record(exported: ExportedFile, mimeType: String, size: PixelSize?, formFile: String? = null) {
         history.add(
             ExportRecord(
                 id = UUID.randomUUID().toString(),
@@ -66,6 +67,7 @@ class ImageExports @Inject constructor(
                 width = size?.width,
                 height = size?.height,
                 createdAtMillis = System.currentTimeMillis(),
+                formFile = formFile,
             ),
         )
     }

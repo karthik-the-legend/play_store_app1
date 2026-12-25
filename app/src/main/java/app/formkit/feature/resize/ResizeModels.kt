@@ -1,5 +1,6 @@
 package app.formkit.feature.resize
 
+import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.OptionsError
 import app.formkit.core.imaging.OptionsValidation
 import app.formkit.core.imaging.OutputFormat
@@ -36,6 +37,9 @@ data class ResizeOptions(
     val customHeight: String = "",
     val format: OutputFormat = OutputFormat.Jpeg,
     val allowDownscale: Boolean = true,
+    /** Which part of the photo survives a crop, 0 to 1 across the spare width or height. */
+    val cropX: Float = 0.5f,
+    val cropY: Float = 0.5f,
 ) {
     val hasExactSize: Boolean get() = dimensionPreset != DimensionPreset.Original
 
@@ -44,16 +48,7 @@ data class ResizeOptions(
 
         val maxKb = if (sizePreset == SizePreset.Custom) TargetInput.kilobytes(customKb, errors) else sizePreset.kilobytes
 
-        val minimumKb: Int? = if (showMinimum && minKb.isNotEmpty()) {
-            val typed = minKb.toIntOrNull()
-            when {
-                typed == null || typed < 1 -> errors += OptionsError.MinimumTooSmall
-                maxKb != null && typed >= maxKb -> errors += OptionsError.MinimumAboveMaximum
-            }
-            typed
-        } else {
-            null
-        }
+        val minimumKb = if (showMinimum) TargetInput.minimumKilobytes(minKb, maxKb, errors) else null
 
         val exactSize = if (dimensionPreset == DimensionPreset.Custom) {
             TargetInput.dimensions(customWidth, customHeight, errors)
@@ -65,7 +60,7 @@ data class ResizeOptions(
         return OptionsValidation.Valid(
             SizeTarget(
                 maxBytes = maxKb * BYTES_PER_KB,
-                minBytes = minimumKb?.let { it * BYTES_PER_KB },
+                minBytes = minimumKb?.let { TargetInput.minimumBytes(it, maxKb * BYTES_PER_KB) },
                 format = format,
                 exactSize = exactSize,
                 // Exact dimensions win: a form asking for 200×230 must get exactly that.
@@ -77,6 +72,24 @@ data class ResizeOptions(
     }
 
     companion object {
+        /** The settings a form asks for, everything still editable. */
+        fun forForm(file: FormFile): ResizeOptions {
+            val preset = SizePreset.entries.firstOrNull { it.kilobytes == file.maxKb } ?: SizePreset.Custom
+            val dimensions = when (file.size) {
+                null -> DimensionPreset.Original
+                else -> DimensionPreset.entries.firstOrNull { it.size == file.size } ?: DimensionPreset.Custom
+            }
+            return ResizeOptions(
+                sizePreset = preset,
+                customKb = if (preset == SizePreset.Custom) file.maxKb.toString() else "",
+                showMinimum = true,
+                minKb = file.minKb.toString(),
+                dimensionPreset = dimensions,
+                customWidth = if (dimensions == DimensionPreset.Custom) file.size?.width.toString() else "",
+                customHeight = if (dimensions == DimensionPreset.Custom) file.size?.height.toString() else "",
+            )
+        }
+
         const val BYTES_PER_KB = TargetInput.BYTES_PER_KB
         const val MIN_KB = TargetInput.MIN_KB
         const val MAX_KB = TargetInput.MAX_KB
@@ -106,6 +119,7 @@ data class ResizeResult(
     val format: OutputFormat,
     val maxBytes: Long,
     val cropped: Boolean,
+    val padded: Boolean = false,
     val savedUri: String? = null,
     val savedName: String? = null,
 ) {

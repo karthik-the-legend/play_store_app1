@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.formkit.R
@@ -35,22 +36,23 @@ import kotlinx.coroutines.flow.Flow
 @Composable
 fun PdfToolEffects(events: Flow<PdfEvent>, snackbarHostState: SnackbarHostState) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     LaunchedEffect(events) {
         events.collect { event ->
             when (event) {
                 is PdfEvent.Saved -> snackbarHostState.showSnackbar(
                     when {
                         event.count > 1 && event.inDocuments ->
-                            context.resources.getQuantityString(R.plurals.pdf_saved_pdfs, event.count, event.count)
+                            resources.getQuantityString(R.plurals.pdf_saved_pdfs, event.count, event.count)
                         event.count > 1 ->
-                            context.resources.getQuantityString(R.plurals.pdf_saved_images, event.count, event.count, event.folder.orEmpty())
-                        event.inDocuments -> context.getString(R.string.passport_saved_documents, event.displayName)
-                        else -> context.getString(R.string.export_saved, event.displayName)
+                            resources.getQuantityString(R.plurals.pdf_saved_images, event.count, event.count, event.folder.orEmpty())
+                        event.inDocuments -> resources.getString(R.string.passport_saved_documents, event.displayName)
+                        else -> resources.getString(R.string.export_saved, event.displayName)
                     },
                 )
                 is PdfEvent.Share ->
-                    if (!context.shareFiles(event.uris, event.mimeType, context.getString(R.string.pdf_share_chooser))) {
-                        snackbarHostState.showSnackbar(context.getString(R.string.error_no_share_app))
+                    if (!context.shareFiles(event.uris, event.mimeType, resources.getString(R.string.pdf_share_chooser))) {
+                        snackbarHostState.showSnackbar(resources.getString(R.string.error_no_share_app))
                     }
             }
         }

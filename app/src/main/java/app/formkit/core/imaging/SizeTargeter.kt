@@ -28,12 +28,18 @@ data class TargetProgress(val size: PixelSize, val quality: Int?)
 
 sealed interface TargetOutcome {
     /** [bytes] is never larger than the target's maximum. [quality] is null for PNG. */
-    class Fitted(val bytes: ByteArray, val size: PixelSize, val quality: Int?) : TargetOutcome
+    class Fitted(
+        val bytes: ByteArray,
+        val size: PixelSize,
+        val quality: Int?,
+        /** Blank data was added to reach the minimum (see [JpegPadding]). */
+        val padded: Boolean = false,
+    ) : TargetOutcome
 
     /** Even the smallest encoding allowed was over the limit. */
     data class TooLarge(val smallestBytes: Long, val size: PixelSize, val canDownscale: Boolean) : TargetOutcome
 
-    /** The best result under the maximum is still below the requested minimum. */
+    /** The best result under the maximum is still below the requested minimum, and it isn't a JPEG that can be padded. */
     data class TooSmall(val largestBytes: Long, val size: PixelSize) : TargetOutcome
 }
 
@@ -240,7 +246,11 @@ class SizeTargeter<I>(private val codec: ImageCodec<I>) {
 
     private fun checkMinimum(fit: TargetOutcome.Fitted, target: SizeTarget): TargetOutcome {
         val minBytes = target.minBytes ?: return fit
-        return if (fit.bytes.size < minBytes) TargetOutcome.TooSmall(fit.bytes.size.toLong(), fit.size) else fit
+        if (fit.bytes.size >= minBytes) return fit
+        val padded = if (target.format == OutputFormat.Jpeg) JpegPadding.padTo(fit.bytes, minBytes) else null
+        // Filling a last block can overshoot by a few bytes, which matters when minimum and maximum nearly meet.
+        if (padded == null || padded.size > target.maxBytes) return TargetOutcome.TooSmall(fit.bytes.size.toLong(), fit.size)
+        return TargetOutcome.Fitted(padded, fit.size, fit.quality, padded = true)
     }
 
     private class Encoded(val bytes: ByteArray, val quality: Int?)

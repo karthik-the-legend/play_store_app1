@@ -1,5 +1,6 @@
 package app.formkit.feature.passport
 
+import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.OptionsError
 import app.formkit.core.imaging.OptionsValidation
 import app.formkit.core.imaging.OutputFormat
@@ -58,6 +59,11 @@ data class PassportOptions(
     val customColor: Int = DEFAULT_CUSTOM_COLOR,
     val sizePreset: PhotoKbPreset = PhotoKbPreset.NoLimit,
     val customKb: String = "",
+    val minKb: String = "",
+    /** A white strip across the bottom with the name and date, which some forms ask for. */
+    val showLabel: Boolean = false,
+    val labelName: String = "",
+    val labelDate: String = "",
     val brushMode: BrushMode = BrushMode.Erase,
     /** 0 is the smallest brush, 1 the largest. */
     val brushSize: Float = DEFAULT_BRUSH_SIZE,
@@ -69,6 +75,10 @@ data class PassportOptions(
 
     val hasSizeLimit: Boolean get() = sizePreset != PhotoKbPreset.NoLimit
 
+    /** What to print on the photo, top line first. Empty for a plain photo. */
+    val labelLines: List<String>
+        get() = if (showLabel) listOf(labelName, labelDate).map(String::trim).filter(String::isNotEmpty) else emptyList()
+
     /** The DPI written into the file: the custom one when it's valid, otherwise 300. */
     val dpi: Int
         get() = if (sizeChoice == PhotoSizeChoice.Custom && customUnit != CustomUnit.Pixels) {
@@ -77,9 +87,15 @@ data class PassportOptions(
             DEFAULT_DPI
         }
 
-    /** Head guides for [frame]: the preset's own, or the closest standard shape for a custom size. */
-    fun guide(frame: PixelSize): HeadGuide =
-        sizeChoice.preset?.guide ?: if (abs(frame.aspectRatio - 1.0) < SQUARE_TOLERANCE) Square2x2Guide else Icao35x45Guide
+    /**
+     * Head guides for [frame]: the preset's own, or the closest standard shape for a custom size.
+     * A name strip squeezes them into the space above it, or it would cover the chin.
+     */
+    fun guide(frame: PixelSize): HeadGuide {
+        val guide = sizeChoice.preset?.guide ?: if (abs(frame.aspectRatio - 1.0) < SQUARE_TOLERANCE) Square2x2Guide else Icao35x45Guide
+        val share = PhotoLabel.shareAbove(labelLines.size)
+        return HeadGuide(crown = guide.crown * share, chin = guide.chin * share, eyes = guide.eyes * share)
+    }
 
     /** The output size in pixels, or null after recording in [errors] why it can't be worked out. */
     fun frameSize(errors: MutableSet<OptionsError> = mutableSetOf()): PixelSize? {
@@ -122,14 +138,41 @@ data class PassportOptions(
             PhotoKbPreset.Custom -> TargetInput.kilobytes(customKb, errors)?.let { it * TargetInput.BYTES_PER_KB }
             else -> sizePreset.kilobytes?.let { it * TargetInput.BYTES_PER_KB }
         }
+        val minimumKb = if (hasSizeLimit) {
+            TargetInput.minimumKilobytes(minKb, maxBytes?.let { (it / TargetInput.BYTES_PER_KB).toInt() }, errors)
+        } else {
+            null
+        }
         if (errors.isNotEmpty() || frame == null || maxBytes == null) return OptionsValidation.Invalid(errors)
         return OptionsValidation.Valid(
             // The frame is already the exact size, so the search only trades JPEG quality.
-            SizeTarget(maxBytes = maxBytes, format = OutputFormat.Jpeg, exactSize = frame, allowDownscale = false),
+            SizeTarget(
+                maxBytes = maxBytes,
+                minBytes = minimumKb?.let { TargetInput.minimumBytes(it, maxBytes) },
+                format = OutputFormat.Jpeg,
+                exactSize = frame,
+                allowDownscale = false,
+            ),
         )
     }
 
     companion object {
+        /** The settings a form asks for, everything still editable. */
+        fun forForm(file: FormFile): PassportOptions {
+            val preset = PhotoKbPreset.entries.firstOrNull { it.kilobytes == file.maxKb } ?: PhotoKbPreset.Custom
+            val size = file.size
+            val passportSize = size == null || size == PassportPreset.India.pixelSize()
+            return PassportOptions(
+                sizeChoice = if (passportSize) PhotoSizeChoice.India else PhotoSizeChoice.Custom,
+                customWidth = if (passportSize) "" else size.width.toString(),
+                customHeight = if (passportSize) "" else size.height.toString(),
+                customUnit = if (passportSize) CustomUnit.Millimetres else CustomUnit.Pixels,
+                sizePreset = preset,
+                customKb = if (preset == PhotoKbPreset.Custom) file.maxKb.toString() else "",
+                minKb = file.minKb.toString(),
+            )
+        }
+
         const val DEFAULT_CUSTOM_COLOR = 0xFF9FC3E8.toInt()
         const val DEFAULT_BRUSH_SIZE = 0.4f
         const val MIN_DPI = 72
@@ -155,6 +198,7 @@ data class PassportPhotoResult(
     /** Null when the user chose no size limit. */
     val maxBytes: Long?,
     val quality: Int?,
+    val padded: Boolean = false,
     val savedUri: String? = null,
     val savedName: String? = null,
 ) {

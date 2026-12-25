@@ -1,5 +1,6 @@
 package app.formkit.feature.signature
 
+import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.OptionsError
 import app.formkit.core.imaging.OptionsValidation
 import app.formkit.core.imaging.OutputFormat
@@ -45,6 +46,7 @@ data class SignatureOptions(
     val dimensionPreset: SignatureDimensionPreset = SignatureDimensionPreset.Fit,
     val customWidth: String = "",
     val customHeight: String = "",
+    val minKb: String = "",
 ) {
     val hasSizeLimit: Boolean get() = sizePreset != SignatureSizePreset.NoLimit
 
@@ -55,6 +57,12 @@ data class SignatureOptions(
             SignatureSizePreset.Custom -> TargetInput.kilobytes(customKb, errors)?.let { it * TargetInput.BYTES_PER_KB }
             else -> sizePreset.kilobytes?.let { it * TargetInput.BYTES_PER_KB }
         }
+        // PNG can't be topped up to a minimum, and a minimum means nothing without a limit.
+        val minimumKb = if (hasSizeLimit && background == SignatureBackground.White) {
+            TargetInput.minimumKilobytes(minKb, maxBytes?.let { (it / TargetInput.BYTES_PER_KB).toInt() }, errors)
+        } else {
+            null
+        }
         val exactSize = if (dimensionPreset == SignatureDimensionPreset.Custom) {
             TargetInput.dimensions(customWidth, customHeight, errors)
         } else {
@@ -64,6 +72,7 @@ data class SignatureOptions(
         return OptionsValidation.Valid(
             SizeTarget(
                 maxBytes = maxBytes,
+                minBytes = minimumKb?.let { TargetInput.minimumBytes(it, maxBytes) },
                 format = background.format,
                 exactSize = exactSize,
                 allowDownscale = exactSize == null,
@@ -72,6 +81,23 @@ data class SignatureOptions(
     }
 
     companion object {
+        /** The settings a form asks for, everything still editable. */
+        fun forForm(file: FormFile): SignatureOptions {
+            val preset = SignatureSizePreset.entries.firstOrNull { it.kilobytes == file.maxKb } ?: SignatureSizePreset.Custom
+            val dimensions = when (file.size) {
+                null -> SignatureDimensionPreset.Fit
+                else -> SignatureDimensionPreset.entries.firstOrNull { it.size == file.size } ?: SignatureDimensionPreset.Custom
+            }
+            return SignatureOptions(
+                sizePreset = preset,
+                customKb = if (preset == SignatureSizePreset.Custom) file.maxKb.toString() else "",
+                minKb = file.minKb.toString(),
+                dimensionPreset = dimensions,
+                customWidth = if (dimensions == SignatureDimensionPreset.Custom) file.size?.width.toString() else "",
+                customHeight = if (dimensions == SignatureDimensionPreset.Custom) file.size?.height.toString() else "",
+            )
+        }
+
         const val DEFAULT_INK_STRENGTH = 0.5f
 
         /** "No limit" still needs a number; no signature comes anywhere near it. */
@@ -183,6 +209,7 @@ data class SignatureResult(
     val format: OutputFormat,
     /** Null when the user chose no size limit. */
     val maxBytes: Long?,
+    val padded: Boolean = false,
     val savedUri: String? = null,
     val savedName: String? = null,
 ) {
