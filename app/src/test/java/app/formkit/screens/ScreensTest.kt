@@ -5,6 +5,26 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import app.formkit.R
+import app.formkit.core.ui.components.ProgressDialog
+import app.formkit.core.ui.theme.LocalScreen
+import app.formkit.core.ui.theme.LocalSharedTransition
+import app.formkit.core.ui.theme.growsInto
+import app.formkit.feature.home.Tool
+import app.formkit.feature.home.toolCardKey
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.formkit.core.forms.ExamForm
@@ -30,6 +51,7 @@ import app.formkit.feature.resize.ResizeResult
 import app.formkit.feature.resize.ResizeResultScreen
 import app.formkit.core.ui.components.FormChecklistCard
 import app.formkit.core.ui.components.FormPresetNote
+import app.formkit.core.ui.components.SegmentedChoice
 import app.formkit.core.ui.theme.FormKitTheme
 import app.formkit.feature.forms.FormScreen
 import app.formkit.feature.forms.PickedCheck
@@ -101,6 +123,8 @@ class ScreensTest {
 
     @Test fun formUpscDark() = draw("form_upsc_dark", dark = true) { FormScreen(ExamForm.Upsc, emptyMap(), emptyMap(), {}, { _, _ -> }, {}) }
 
+    @Test fun formNeet() = draw("form_neet") { FormScreen(ExamForm.Neet, emptyMap(), emptyMap(), {}, { _, _ -> }, {}) }
+
     @Test fun formRailway() = draw("form_railway") { FormScreen(ExamForm.Railway, emptyMap(), emptyMap(), {}, { _, _ -> }, {}) }
 
     /** A stand-in for a photo of a person, on [background] or cut out. */
@@ -157,6 +181,82 @@ class ScreensTest {
                 false, SnackbarHostState(), {}, {}, {}, {},
             )
         }
+    }
+
+    /** The tapped card should be partway to filling the screen, then back again: see card_*.png. */
+    @OptIn(ExperimentalSharedTransitionApi::class)
+    @Test
+    @Config(qualifiers = "w393dp-h851dp-xhdpi")
+    fun cardGrowsIntoTool() {
+        val open = mutableStateOf<Tool?>(null)
+        compose.setContent {
+            FormKitTheme {
+                SharedTransitionLayout {
+                    CompositionLocalProvider(LocalSharedTransition provides this) {
+                        AnimatedContent(open.value, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) }, label = "screens") { tool ->
+                            CompositionLocalProvider(LocalScreen provides this) {
+                                if (tool == null) {
+                                    HomeScreen(onToolClick = { open.value = it }, onRecentFilesClick = {}, onSettingsClick = {})
+                                } else {
+                                    Box(Modifier.growsInto(toolCardKey(tool), MaterialTheme.shapes.medium, isScreen = true).fillMaxSize()) {
+                                        ResizeEditorScreen(ResizeUiState(ResizeSession(), ResizeOptions().validate()), null, SnackbarHostState(), { open.value = null }, {}, {}, {})
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val title = RuntimeEnvironment.getApplication().getString(Tool.ResizeKb.title)
+        val screen = RuntimeEnvironment.getApplication().getString(R.string.resize_choose_photo)
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText(title).performClick()
+        repeat(3) { frame ->
+            compose.mainClock.advanceTimeBy(80)
+            // The first drawing after a jump in time can still use the old clip, so the second is the one to keep.
+            compose.onRoot().captureRoboImage("build/screens/card_open_first_$frame.png")
+            compose.mainClock.advanceTimeByFrame()
+            compose.onRoot().captureRoboImage("build/screens/card_open_$frame.png")
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.onRoot().captureRoboImage("build/screens/card_open_end.png")
+        compose.onNodeWithText(screen).assertIsDisplayed()
+        open.value = null
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(120)
+        compose.onRoot().captureRoboImage("build/screens/card_back.png")
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.onNodeWithText(screen).assertDoesNotExist()
+        compose.onNodeWithText(title).assertIsDisplayed()
+    }
+
+    @Test
+    fun progress() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { FormKitTheme { Home(); ProgressDialog("Resizing", "Finding the best quality", {}) } }
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.onNodeWithText("Resizing").assertIsDisplayed()
+        compose.onNode(androidx.compose.ui.test.isDialog()).captureRoboImage("build/screens/progress.png")
+    }
+
+    /** Halfway through a choice: the thumb should be stretched between the old one and the new one. */
+    @Test
+    fun choiceMoving() {
+        val chosen = mutableStateOf("JPG")
+        compose.setContent {
+            FormKitTheme {
+                Surface { SegmentedChoice(listOf("JPG", "PNG", "PDF"), chosen.value, {}, { it }, Modifier.padding(16.dp)) }
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        chosen.value = "PDF"
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(130)
+        compose.onRoot().captureRoboImage("build/screens/choice_moving.png")
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.onRoot().captureRoboImage("build/screens/choice_settled.png")
     }
 
     @Test

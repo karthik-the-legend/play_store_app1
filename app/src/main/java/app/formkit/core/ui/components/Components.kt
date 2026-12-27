@@ -1,5 +1,6 @@
 package app.formkit.core.ui.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -30,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.formkit.R
 import app.formkit.core.ui.theme.Spacing
+import app.formkit.core.ui.theme.pressable
 
 /** The one prominent action on a screen. Confirms with a haptic tick. */
 @Composable
@@ -40,13 +43,15 @@ fun PrimaryButton(
     enabled: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
+    val touch = remember { MutableInteractionSource() }
     Button(
         onClick = {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             onClick()
         },
-        modifier = modifier.heightIn(min = 56.dp),
+        modifier = modifier.pressable(touch).heightIn(min = 56.dp),
         enabled = enabled,
+        interactionSource = touch,
         shape = MaterialTheme.shapes.small,
         contentPadding = PaddingValues(horizontal = Spacing.large, vertical = Spacing.medium),
     ) {

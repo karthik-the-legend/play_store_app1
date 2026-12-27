@@ -1,0 +1,59 @@
+{
+"checked": "2026-12-25",
+"exams": [
+  {"id": "ibps-clerk-2026", "app": "ibps", "group": "IBPS", "name": "IBPS Clerk 2026", "live": "also", "files": "ibps", "notice": {"title": "IBPS Clerk notice, CRP CSA-XVI", "date": "2026-08-01", "url": "https://www.ibps.in/wp-content/uploads/Notification_CRP_CSA_XVI-Final.pdf"}},
+  {"id": "ibps-po-2026", "app": "ibps", "group": "IBPS", "name": "IBPS PO 2026", "live": "also", "files": "ibps", "notice": {"title": "IBPS PO notice, CRP PO/MT-XVI", "date": "2026-06-30", "url": "https://www.ibps.in/wp-content/uploads/Detailed-Notification_CRP-PO-XVI_Final_V1_30.06.2026.pdf"}},
+  {"id": "ibps-rrb-2026", "app": "ibps", "group": "IBPS", "name": "IBPS RRB 2026", "live": "also", "files": "ibps", "notice": {"title": "IBPS RRB notice, CRP RRBs-XV", "date": "2026-09-01", "url": "https://www.ibps.in/wp-content/uploads/CRP-RRBs-XV-notification.pdf"}},
+  {"id": "sbi-clerk-2026", "app": "sbi", "group": "SBI", "name": "SBI Clerk 2026", "live": "also", "files": "sbi", "notice": {"title": "SBI Clerk notice, CRPD/CR/2026-27/17", "date": "2026-08", "url": "https://sbi.bank.in/webfiles/uploads/files_2627/08/JA_2026_Detailed_Advt_Eng.pdf"}},
+  {"id": "sbi-po-2026", "app": "sbi", "group": "SBI", "name": "SBI PO 2026", "live": "also", "files": "sbi", "notice": {"title": "SBI PO application instructions", "date": "2026-06", "url": "https://ibpsreg.ibps.in/sbipojun26/uploads/loadpdf.php?file=k7m5p+fQ15e7vNTj0NPa2JucmdWyp5rXppSo3aRx&t=zLjIrOLC1Ni005njxc8%3D"}},
+  {"id": "ssc-cgl-2026", "app": "ssc", "group": "SSC", "name": "SSC CGL 2026", "live": "only", "files": "ssc", "notice": {"title": "SSC CGL 2026 notice", "date": "2026-05-21", "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf", "where": "9.4–9.6"}},
+  {"id": "ssc-chsl-2026", "app": "ssc", "group": "SSC", "name": "SSC CHSL 2026", "live": "only", "files": "ssc", "notice": {"title": "SSC CHSL 2026 notice", "date": "2026-09-07", "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsl_2026.pdf", "where": "9.4–9.6"}},
+  {"id": "ssc-capf-2026", "app": "ssc", "group": "SSC", "name": "SSC CPO (SI) 2026", "live": "only", "files": "ssc", "notice": {"title": "SSC notice for SI in Delhi Police and CAPFs", "date": "2026-09-10", "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_capf_2026.pdf", "where": "8.4–8.6"}},
+  {"id": "ssc-je-2026", "app": "ssc", "group": "SSC", "name": "SSC JE 2026", "live": "only", "files": "ssc", "notice": {"title": "SSC JE 2026 notice", "date": "2026-09-02", "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_je_2026.pdf"}},
+  {"id": "ssc-steno-2026", "app": "ssc", "group": "SSC", "name": "SSC Stenographer 2026", "live": "only", "files": "ssc", "notice": {"title": "SSC Stenographer 2026 notice", "date": "2026-04-24", "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_steno_2026.pdf", "where": "9.6–9.9"}},
+  {"id": "rrb-ntpc-2026", "app": "rrb", "group": "Railway", "name": "RRB NTPC Graduate 2026", "live": "only", "files": "rrb", "notice": {"title": "RRB NTPC Graduate notice, CEN 06/2026", "date": "2026-10-07", "url": "https://rrb.indianrailways.gov.in/-/image/1791375679144CEN_06_2026_NTPC_G.pdf/examsDocuments", "where": "14.4–14.5"}},
+  {"id": "rrb-station-master-2026", "app": "rrb", "group": "Railway", "name": "RRB Station Master 2026", "live": "only", "files": "rrb", "notice": {"title": "RRB Station Master notice, CEN 08/2026", "date": "2026-10", "url": "https://rrb.indianrailways.gov.in/-/image/1793016771817CEN_08_2026_StationMaster.pdf/examsDocuments", "where": "16.5–16.6"}},
+  {"id": "upsc-2026", "app": "upsc", "group": "UPSC", "name": "UPSC exams 2026-27", "live": "also", "files": "upsc", "notice": {"title": "UPSC photo and signature instructions", "date": "2026-02", "url": "https://upsconline.nic.in/caf/assets/PDF/instruction-photo-signature-upload-upsc.pdf"}},
+  {"id": "neet-ug-2026", "app": "neet", "group": "NEET", "name": "NEET UG 2026", "live": "also", "files": "neet", "notice": {"title": "NEET (UG) 2026 bulletin", "date": "2026-02", "url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/02/202602231394640855.pdf"}}
+],
+"files": {
+  "ibps": [
+    {"id": "photo", "format": "jpg", "kb": [20, 50], "px": {"min": [200, 230], "max": [200, 230], "preferred": true, "make": [200, 230]}, "eye": ["recentColour", "lightBackground", "noCapDarkGlasses", "noShadowRedEye"]},
+    {"id": "signature", "format": "jpg", "kb": [10, 20], "px": {"min": [140, 60], "max": [140, 60], "preferred": true, "make": [140, 60]}, "eye": ["blackInkWhitePaper", "notCapitals", "clear"]},
+    {"id": "thumb", "format": "jpg", "kb": [20, 50], "px": {"min": [240, 240], "max": [240, 240], "preferred": true, "make": [240, 240]}, "eye": ["leftThumb", "thumbInk", "clear"]},
+    {"id": "declaration", "format": "jpg", "kb": [50, 100], "px": {"min": [800, 400], "max": [800, 400], "preferred": true, "make": [800, 400]}, "eye": ["ownHandEnglish", "noticeWords", "blackInkWhitePaper", "notCapitals"]},
+    {"id": "documents", "format": "pdf", "kb": [null, 500], "eye": ["a4", "readable"], "note": "ibpsDocuments"}
+  ],
+  "sbi": [
+    {"id": "photo", "format": "jpg", "kb": [20, 50], "px": {"min": [200, 230], "max": [200, 230], "preferred": true, "make": [200, 230]}, "eye": ["recentColour", "lightBackground", "noCapDarkGlasses", "noShadowRedEye"]},
+    {"id": "signature", "format": "jpg", "kb": [10, 20], "px": {"min": [140, 60], "max": [140, 60], "preferred": true, "make": [140, 60]}, "eye": ["blackInkWhitePaper", "notCapitals", "clear"]},
+    {"id": "thumb", "format": "jpg", "kb": [20, 50], "px": {"min": [240, 240], "max": [240, 240], "preferred": true, "make": [240, 240]}, "eye": ["leftThumb", "thumbInk", "clear"]},
+    {"id": "declaration", "format": "jpg", "kb": [50, 100], "px": {"min": [800, 400], "max": [800, 400], "preferred": true, "make": [800, 400]}, "eye": ["ownHandEnglish", "noticeWords", "blackInkWhitePaper", "notCapitals"]}
+  ],
+  "ssc": [
+    {"id": "signature", "format": "jpg", "kb": [10, 20], "eye": ["sixByTwo", "notBlurredTiny"]}
+  ],
+  "rrb": [
+    {"id": "signature", "format": "jpg", "kb": [30, 49], "px": {"min": [140, 60], "max": null, "make": [280, 160]}, "eye": ["blackInkWhitePaper", "joinedHand", "wholeSignature"]},
+    {"id": "documents", "format": "pdf", "kb": [null, 400], "below": true, "eye": ["readable", "validCertificate"], "note": "rrbDocuments"}
+  ],
+  "upsc": [
+    {"id": "photo", "format": "jpg", "kb": [20, 200], "eye": ["plainWhite", "faceThreeQuarters", "earsStraight", "noShadowGlare", "namedPhoto"], "note": "upscPhoto"},
+    {"id": "signature", "format": "jpg", "kb": [20, 100], "px": {"min": [350, 350], "max": [500, 500], "make": [450, 450]}, "eye": ["threeSignatures", "blackInkNoLines", "notTurned", "namedSignature"]}
+  ],
+  "neet": [
+    {"id": "photo", "format": "jpg", "kb": [10, 200], "eye": ["white", "faceEighty", "afterJanuary"]},
+    {"id": "signature", "format": "jpg", "kb": [10, 100], "eye": ["clear"]},
+    {"id": "impressions", "format": "jpg", "kb": [50, 200], "eye": ["bothHands", "clear"], "note": "neetImpressions"},
+    {"id": "documents", "format": "pdf", "kb": [50, 300], "eye": ["readable"], "note": "neetDocuments"}
+  ]
+},
+"live": {
+  "ibps": ["lightBack", "straight", "noCapColoured", "noShadowBlur", "qr"],
+  "sbi": ["lightBack", "straight", "noCapColoured", "noShadowBlur", "qr"],
+  "ssc": ["goodLight", "eyeLevel", "straight", "insideFrame", "noCapGlasses", "noOldPhoto"],
+  "rrb": ["pureWhite", "darkClothes", "eyeLevel", "neutral", "headHalf", "noCapGlasses", "noOldPhoto"],
+  "upsc": ["clearFace", "matchesPhoto", "qr"],
+  "neet": ["lightBackProper", "faceEars", "matchesAadhaar", "qr"]
+}
+}

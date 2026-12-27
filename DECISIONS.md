@@ -899,11 +899,26 @@ notices, upload guides and competitors' reviews gave this list, and what changed
 | Some forms want name and date printed on the photo | Optional strip in Passport photo. The head guides and the photo move up to make room, so it never covers the chin |
 
 Decisions:
-- **Where the rules came from.** IBPS (CRP PO/MT-XVI, 30.06.2026) and SBI (CRPD/PO/2026-27/09) were
-  read from the notices themselves (SBI's from a copy hosted by a coaching site). SSC, Railway, UPSC
-  and NEET are from several exam guides, because the official pages couldn't be read; the screen says
-  which is which. Guides conflict on UPSC most: photo limit 200 or 300 KB, signature 100 or 300 KB. The smaller
-  figure is used, since it passes both. **Re-check all of these before each release.**
+- **Where the rules came from.** Every rule was read in the official notice on 2026-12-25; the links are in
+  `docs/site/rules.json`. That replaced the numbers taken from exam guides: UPSC gives no pixel size for the photo,
+  NEET also takes a live photo and wants finger prints, and SSC and Railway give the signature's shape. Where a
+  notice disagrees with itself (NEET prints: 10-200 KB in one place, 50-300 KB in another) the overlap is used.
+  **Re-check all of these before each release.**
+- **The website keeps its own copy of the rules** in `docs/site/rules.json`. `SiteRulesTest` fails when it and
+  `ExamForms.kt` disagree.
+- **The website is written by `node docs/_src/build.mjs`**: every page, the privacy policy's frame and the icon
+  file. Edit that script, not the HTML. It is plain HTML and ES modules with no framework, because GitHub Pages
+  serves it as it is and the homepage's own code stays near 25 KB.
+- **The website's tools run in the browser.** pdf-lib, PDF.js and MediaPipe are copied into `docs/site/vendor`, with
+  their licences, and load only when a tool needs them. MediaPipe's usage logging to Google is removed from our copy;
+  redo that when updating it (the note is at the top of `cutout/vision.js`).
+- **"Draw Signature", not "Digital Signature"**: in India a digital signature is a certificate, which this isn't.
+- **The website's words**: English is in the pages and scripts, and `docs/site/hi-site.json` maps it to Hindi. The
+  exam check's own words are in `en.json` and `hi.json`. Rules are only in `rules.json`, so a translation can't change
+  one. `SiteTextTest` fails if Hindi is missing or a number differs. The Hindi still needs a Hindi speaker's review;
+  after that remove `needsReview`, `_note` and the footer note in `build.mjs`.
+- **The website stores nothing.** The language is in the address (`?lang=hi`), and a content security policy blocks
+  every connection to another site.
 - **SSC and Railway take the photo live**, so FormKit offers no photo file for them and says why.
 - **UPSC's three signatures** must be signed three times. FormKit doesn't copy one signature three
   times, because that isn't what the rule asks for.
@@ -913,6 +928,24 @@ Decisions:
   `app/build/screens` with no emulator. The test process gets `user.home` inside the Gradle home,
   because Robolectric can't load its files from a user folder with a space in its name.
 - **Light mode:** white cards on a tinted page, instead of grey cards on a near-white one.
+
+## Movement: "Spring cards" (2026-12-27)
+
+The owner picked this from four samples. Same colours and layout, new movement, in the app and on the website.
+
+- **Two springs** (`core/ui/theme/Motion.kt`; `--sp` and `--out` in `site.css`): one that overshoots, for
+  small things answering a touch, and one that settles, for anything the size of a card or bigger.
+- **Cards grow into their screen** and shrink back. App: `sharedBounds` between Home and the tool or form.
+  Website: cross-document view transitions; browsers without them just open the page.
+- **The website's transition opt-in is inline in each page's head.** From `site.css`, Chrome skipped about
+  9 of 10 transitions ("ViewTransition opt-in disabled"). Inline, 12 of 12 ran.
+- **`SegmentedChoice` replaces Material's segmented buttons** so the thumb can slide. It keeps the
+  radio-button role and 48 dp targets. Longer lists stay as wrapping chips.
+- **The progress dialog opens at the bottom, where the button was**, instead of mid-screen.
+- **The finished size counts down from the original**, only where the original size is known (Resize,
+  Compress PDF). Screen readers get the final size straight away, and it doesn't replay after a rotation.
+- **Off when the person turns animations off** (Android's setting, `prefers-reduced-motion`).
+- Ideas only from Dribbble and React Bits: React Bits' licence doesn't allow redistributing its components.
 
 ## Size log
 

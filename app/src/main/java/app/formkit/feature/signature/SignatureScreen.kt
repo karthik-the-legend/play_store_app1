@@ -26,15 +26,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -63,6 +59,8 @@ import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.OptionsError
 import app.formkit.core.imaging.OptionsValidation
 import app.formkit.core.imaging.TargetInput
+import app.formkit.core.ui.components.ChoiceChip
+import app.formkit.core.ui.components.SegmentedChoice
 import app.formkit.core.ui.components.rememberCameraPermissionGate
 import app.formkit.core.ui.components.showCameraDenied
 import app.formkit.core.ui.components.BackTopBar
@@ -368,26 +366,20 @@ private fun SignatureDrawScreen(
                     hint = stringResource(R.string.signature_pad_hint),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    StrokeWidth.entries.forEachIndexed { index, width ->
-                        SegmentedButton(
-                            selected = options.strokeWidth == width,
-                            onClick = { onStrokeWidthChange(width) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = StrokeWidth.entries.size),
-                        ) {
-                            Text(
-                                stringResource(
-                                    when (width) {
-                                        StrokeWidth.Thin -> R.string.signature_stroke_thin
-                                        StrokeWidth.Medium -> R.string.signature_stroke_medium
-                                        StrokeWidth.Bold -> R.string.signature_stroke_bold
-                                    },
-                                ),
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
+                SegmentedChoice(
+                    options = StrokeWidth.entries,
+                    selected = options.strokeWidth,
+                    onSelect = { width -> onStrokeWidthChange(width) },
+                    label = { width ->
+                        stringResource(
+                            when (width) {
+                                StrokeWidth.Thin -> R.string.signature_stroke_thin
+                                StrokeWidth.Medium -> R.string.signature_stroke_medium
+                                StrokeWidth.Bold -> R.string.signature_stroke_bold
+                            },
+                        )
+                    },
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
@@ -428,25 +420,19 @@ private fun SignatureOutputOptions(
     val errors = (validation as? OptionsValidation.Invalid)?.errors.orEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.large)) {
         Section(stringResource(R.string.signature_background_title)) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                SignatureBackground.entries.forEachIndexed { index, background ->
-                    SegmentedButton(
-                        selected = options.background == background,
-                        onClick = { onOptionsChange { it.copy(background = background) } },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = SignatureBackground.entries.size),
-                    ) {
-                        Text(
-                            stringResource(
-                                when (background) {
-                                    SignatureBackground.White -> R.string.signature_background_white
-                                    SignatureBackground.Transparent -> R.string.signature_background_transparent
-                                },
-                            ),
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
+            SegmentedChoice(
+                options = SignatureBackground.entries,
+                selected = options.background,
+                onSelect = { background -> onOptionsChange { it.copy(background = background) } },
+                label = { background ->
+                    stringResource(
+                        when (background) {
+                            SignatureBackground.White -> R.string.signature_background_white
+                            SignatureBackground.Transparent -> R.string.signature_background_transparent
+                        },
+                    )
+                },
+            )
             Text(
                 text = stringResource(
                     when (options.background) {
@@ -462,7 +448,7 @@ private fun SignatureOutputOptions(
         Section(stringResource(R.string.resize_section_size), stringResource(R.string.resize_section_size_hint)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 SignatureSizePreset.entries.forEach { preset ->
-                    FilterChip(
+                    ChoiceChip(
                         selected = options.sizePreset == preset,
                         onClick = { onOptionsChange { it.copy(sizePreset = preset) } },
                         label = { Text(sizeLabel(preset)) },
@@ -492,7 +478,7 @@ private fun SignatureOutputOptions(
         Section(stringResource(R.string.resize_section_dimensions), stringResource(R.string.signature_dimensions_hint)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 SignatureDimensionPreset.entries.forEach { preset ->
-                    FilterChip(
+                    ChoiceChip(
                         selected = options.dimensionPreset == preset,
                         onClick = { onOptionsChange { it.copy(dimensionPreset = preset) } },
                         label = { Text(dimensionLabel(preset)) },

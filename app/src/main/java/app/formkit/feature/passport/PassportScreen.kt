@@ -25,16 +25,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -77,6 +73,8 @@ import app.formkit.core.imaging.TargetInput
 import app.formkit.core.imaging.passport.BrushMode
 import app.formkit.core.monetization.RewardOutcome
 import app.formkit.core.monetization.rememberMonetization
+import app.formkit.core.ui.components.ChoiceChip
+import app.formkit.core.ui.components.SegmentedChoice
 import kotlinx.coroutines.launch
 import app.formkit.core.ui.components.rememberCameraPermissionGate
 import app.formkit.core.ui.components.showCameraDenied
@@ -367,20 +365,12 @@ internal fun PassportEditorScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    EditorMode.entries.forEachIndexed { index, mode ->
-                        SegmentedButton(
-                            selected = session.mode == mode,
-                            onClick = { onModeChange(mode) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = EditorMode.entries.size),
-                        ) {
-                            Text(
-                                stringResource(if (mode == EditorMode.Position) R.string.passport_mode_position else R.string.passport_mode_touch_up),
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
+                SegmentedChoice(
+                    options = EditorMode.entries,
+                    selected = session.mode,
+                    onSelect = { mode -> onModeChange(mode) },
+                    label = { mode -> stringResource(if (mode == EditorMode.Position) R.string.passport_mode_position else R.string.passport_mode_touch_up) },
+                )
                 if (session.mode == EditorMode.Position) {
                     Text(
                         stringResource(R.string.passport_position_hint),
@@ -423,17 +413,12 @@ private fun TouchUpControls(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            BrushMode.entries.forEachIndexed { index, mode ->
-                SegmentedButton(
-                    selected = options.brushMode == mode,
-                    onClick = { onOptionsChange { it.copy(brushMode = mode) } },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = BrushMode.entries.size),
-                ) {
-                    Text(stringResource(if (mode == BrushMode.Erase) R.string.passport_brush_erase else R.string.passport_brush_restore), maxLines = 1)
-                }
-            }
-        }
+        SegmentedChoice(
+            options = BrushMode.entries,
+            selected = options.brushMode,
+            onSelect = { mode -> onOptionsChange { it.copy(brushMode = mode) } },
+            label = { mode -> stringResource(if (mode == BrushMode.Erase) R.string.passport_brush_erase else R.string.passport_brush_restore) },
+        )
         val brushLabel = stringResource(R.string.passport_brush_size)
         Text(brushLabel, style = MaterialTheme.typography.labelLarge)
         Slider(
@@ -471,7 +456,7 @@ private fun PhotoSizeSection(
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
             PhotoSizeChoice.entries.forEach { choice ->
-                FilterChip(
+                ChoiceChip(
                     selected = options.sizeChoice == choice,
                     onClick = { onOptionsChange { it.copy(sizeChoice = choice) } },
                     label = { Text(sizeChoiceLabel(choice)) },
@@ -479,15 +464,12 @@ private fun PhotoSizeSection(
             }
         }
         if (options.sizeChoice == PhotoSizeChoice.Custom) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                CustomUnit.entries.forEachIndexed { index, unit ->
-                    SegmentedButton(
-                        selected = options.customUnit == unit,
-                        onClick = { onOptionsChange { it.copy(customUnit = unit) } },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = CustomUnit.entries.size),
-                    ) { Text(unitLabel(unit), maxLines = 1) }
-                }
-            }
+            SegmentedChoice(
+                options = CustomUnit.entries,
+                selected = options.customUnit,
+                onSelect = { unit -> onOptionsChange { it.copy(customUnit = unit) } },
+                label = { unit -> unitLabel(unit) },
+            )
             val suffix = unitLabel(options.customUnit)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically) {
                 DecimalField(
@@ -581,7 +563,7 @@ private fun SizeLimitSection(
     Section(stringResource(R.string.passport_section_limit), stringResource(R.string.passport_limit_hint)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
             PhotoKbPreset.entries.forEach { preset ->
-                FilterChip(
+                ChoiceChip(
                     selected = options.sizePreset == preset,
                     onClick = { onOptionsChange { it.copy(sizePreset = preset) } },
                     label = {

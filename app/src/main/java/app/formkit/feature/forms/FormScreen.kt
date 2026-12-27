@@ -44,8 +44,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.formkit.R
 import app.formkit.core.forms.ExamForm
 import app.formkit.core.forms.FileKind
+import app.formkit.core.forms.FormDocuments
 import app.formkit.core.forms.FormFile
-import app.formkit.core.forms.RulesSource
 import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.FormBox
 import app.formkit.core.ui.components.FormChecklist
@@ -58,6 +58,7 @@ import app.formkit.feature.home.Tool
 fun FormRouteScreen(
     onBack: () -> Unit,
     onMake: (FormFile, Tool) -> Unit,
+    onCompressPdf: () -> Unit,
     viewModel: FormViewModel = hiltViewModel(),
 ) {
     val ready by viewModel.ready.collectAsStateWithLifecycle()
@@ -78,6 +79,7 @@ fun FormRouteScreen(
             checking = file.id
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         },
+        onCompressPdf = onCompressPdf,
     )
 }
 
@@ -91,6 +93,7 @@ fun FormScreen(
     onBack: () -> Unit,
     onMake: (FormFile, Tool) -> Unit,
     onCheck: (FormFile) -> Unit,
+    onCompressPdf: () -> Unit = {},
 ) {
     Scaffold(topBar = { BackTopBar(stringResource(form.title), onBack) }) { innerPadding ->
         Box(Modifier.padding(innerPadding).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -128,6 +131,10 @@ fun FormScreen(
                             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             FormFileRow(file, ready[file.id], checks[file.id], onMake, onCheck)
                         }
+                        form.documents?.let {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            DocumentsRow(it, onCompressPdf)
+                        }
                     }
                 }
 
@@ -140,10 +147,7 @@ fun FormScreen(
                 }
                 Column(Modifier.padding(horizontal = Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
                     Text(
-                        stringResource(
-                            if (form.source == RulesSource.OfficialNotice) R.string.form_source_official else R.string.form_source_guides,
-                            stringResource(form.basis),
-                        ),
+                        stringResource(R.string.form_source_official, stringResource(form.basis)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -170,7 +174,7 @@ private fun FormFileRow(
     val tool = when (file.kind) {
         FileKind.Photo -> Tool.PassportPhoto
         FileKind.Signature -> Tool.Signature
-        FileKind.Thumb, FileKind.Declaration -> Tool.ResizeKb
+        FileKind.Thumb, FileKind.Declaration, FileKind.Impressions -> Tool.ResizeKb
     }
     Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
@@ -212,6 +216,28 @@ private fun FormFileRow(
             }
             TextButton(onClick = { onCheck(file) }) { Text(stringResource(R.string.form_check_file)) }
         }
+    }
+}
+
+@Composable
+private fun DocumentsRow(documents: FormDocuments, onCompressPdf: () -> Unit) {
+    Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
+        Text(
+            stringResource(R.string.form_documents_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            if (documents.minKb == null) {
+                stringResource(R.string.form_documents_up_to, documents.maxKb)
+            } else {
+                stringResource(R.string.form_documents_range, documents.minKb, documents.maxKb)
+            },
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(stringResource(documents.title), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = onCompressPdf) { Text(stringResource(R.string.tool_compress_pdf_title)) }
     }
 }
 

@@ -61,8 +61,9 @@ class ExamFormsTest {
         assertEquals("only preferred by banks", Verdict.Close, dimensions("ibps/photo", 413, 531))
         assertEquals(Verdict.Pass, dimensions("rrb/signature", 140, 60))
         assertEquals(Verdict.Fail, dimensions("rrb/signature", 139, 60))
-        assertEquals(Verdict.Pass, dimensions("upsc/photo", 1000, 1000))
-        assertEquals(Verdict.Fail, dimensions("upsc/photo", 1001, 1000))
+        assertEquals(Verdict.Pass, dimensions("upsc/signature", 500, 500))
+        assertEquals(Verdict.Fail, dimensions("upsc/signature", 501, 500))
+        assertNull("the notice gives no pixel size", dimensions("upsc/photo", 1200, 900))
         assertNull(dimensions("neet/photo", 50, 50))
     }
 

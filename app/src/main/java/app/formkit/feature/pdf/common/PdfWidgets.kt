@@ -52,11 +52,14 @@ import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.ExportActionsBar
 import app.formkit.core.ui.components.ProOfferCard
 import app.formkit.core.ui.components.ResultShownEffect
+import app.formkit.core.ui.components.ResultSize
+import app.formkit.core.ui.components.UnderLimit
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.components.PrimaryButton
 import app.formkit.core.ui.components.SecondaryButton
 import app.formkit.core.ui.components.ToolStartScreen
 import app.formkit.core.ui.theme.Spacing
+import app.formkit.core.ui.theme.popsIn
 
 /** The first screen of a PDF tool: what it does, and the button that picks files at the bottom. */
 @Composable
@@ -242,6 +245,8 @@ fun PdfResultLayout(
     onShare: () -> Unit,
     onDoAnother: () -> Unit,
     badge: String? = null,
+    /** The file's size before, when this tool made it smaller. The headline then counts down from it to the second number. */
+    shrunk: Pair<Long, Long>? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ResultShownEffect(resultKey)
@@ -270,16 +275,17 @@ fun PdfResultLayout(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.popsIn(0.92f).fillMaxWidth(),
             ) {
                 Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     if (badge != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                            Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.size(20.dp))
-                            Text(badge, style = MaterialTheme.typography.labelLarge)
-                        }
+                        UnderLimit(badge)
                     }
-                    Text(sizeHeadline, style = MaterialTheme.typography.displayMedium)
+                    if (shrunk != null) {
+                        ResultSize(from = shrunk.first, to = shrunk.second)
+                    } else {
+                        Text(sizeHeadline, style = MaterialTheme.typography.displayMedium)
+                    }
                     Text(details, style = MaterialTheme.typography.bodyMedium)
                 }
             }

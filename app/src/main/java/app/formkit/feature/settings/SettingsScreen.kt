@@ -22,9 +22,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -60,6 +57,7 @@ import app.formkit.core.monetization.OwnedState
 import app.formkit.core.monetization.rememberMonetization
 import app.formkit.core.settings.ThemeMode
 import app.formkit.core.ui.components.BackTopBar
+import app.formkit.core.ui.components.SegmentedChoice
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
 import kotlinx.coroutines.launch
@@ -291,21 +289,18 @@ private fun DebugStoreSection() {
         verticalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
         Text(stringResource(R.string.debug_store_next), style = MaterialTheme.typography.bodyLarge)
-        val outcomes = listOf(
+        val outcomes = mapOf(
             FakePurchaseOutcome.Succeed to R.string.debug_store_outcome_succeed,
             FakePurchaseOutcome.Pending to R.string.debug_store_outcome_pending,
             FakePurchaseOutcome.Cancel to R.string.debug_store_outcome_cancel,
             FakePurchaseOutcome.Fail to R.string.debug_store_outcome_fail,
         )
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            outcomes.forEachIndexed { index, (outcome, label) ->
-                SegmentedButton(
-                    selected = settings.nextOutcome == outcome,
-                    onClick = { scope.launch { fake.setNextOutcome(outcome) } },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = outcomes.size),
-                ) { Text(stringResource(label), maxLines = 1) }
-            }
-        }
+        SegmentedChoice(
+            options = outcomes.keys.toList(),
+            selected = settings.nextOutcome,
+            onSelect = { outcome -> scope.launch { fake.setNextOutcome(outcome) } },
+            label = { outcome -> stringResource(outcomes.getValue(outcome)) },
+        )
         Text(
             stringResource(R.string.debug_store_server_state, settings.serverState.name),
             style = MaterialTheme.typography.bodyMedium,
@@ -329,22 +324,17 @@ private fun DebugStoreSection() {
 
 @Composable
 private fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
-    val options = listOf(
+    val options = mapOf(
         ThemeMode.System to R.string.settings_theme_system,
         ThemeMode.Light to R.string.settings_theme_light,
         ThemeMode.Dark to R.string.settings_theme_dark,
     )
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, (mode, label) ->
-            SegmentedButton(
-                selected = mode == selected,
-                onClick = { onSelect(mode) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-            ) {
-                Text(stringResource(label), maxLines = 1)
-            }
-        }
-    }
+    SegmentedChoice(
+        options = options.keys.toList(),
+        selected = selected,
+        onSelect = onSelect,
+        label = { mode -> stringResource(options.getValue(mode)) },
+    )
 }
 
 @Composable

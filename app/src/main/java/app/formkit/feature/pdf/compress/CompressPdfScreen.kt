@@ -216,6 +216,7 @@ private fun CompressResultScreen(
         resultKey = result.path,
         title = stringResource(R.string.compress_result_title),
         sizeHeadline = formatSize(result.sizeBytes),
+        shrunk = result.originalBytes to result.sizeBytes,
         details = details,
         isSaved = result.saved != null,
         isSaving = isSaving,

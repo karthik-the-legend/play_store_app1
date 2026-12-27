@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -22,11 +21,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -38,9 +35,12 @@ import app.formkit.core.ui.components.ExportActionsBar
 import app.formkit.core.ui.components.FormChecklistCard
 import app.formkit.core.ui.components.ProOfferCard
 import app.formkit.core.ui.components.ResultShownEffect
+import app.formkit.core.ui.components.ResultSize
+import app.formkit.core.ui.components.UnderLimit
 import app.formkit.core.ui.components.ZoomableResult
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
+import app.formkit.core.ui.theme.popsIn
 import coil3.compose.AsyncImage
 import java.io.File
 
@@ -78,7 +78,7 @@ internal fun ResizeResultScreen(
                 .padding(horizontal = Spacing.medium, vertical = Spacing.small),
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
-            ResultHeadline(result)
+            ResultHeadline(source.sizeBytes, result)
             FormChecklistCard(formFile, result.sizeBytes, result.size, result.format == OutputFormat.Jpeg, result.padded)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
                 PreviewTile(
@@ -95,7 +95,7 @@ internal fun ResizeResultScreen(
                     contentDescription = stringResource(R.string.cd_resized_photo),
                     size = formatSize(result.sizeBytes),
                     dimensions = result.size.toString(),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).popsIn(0.85f, delayMillis = 120),
                 )
             }
             ResultStats(source, result)
@@ -112,28 +112,19 @@ internal fun ResizeResultScreen(
 }
 
 @Composable
-private fun ResultHeadline(result: ResizeResult) {
+private fun ResultHeadline(originalBytes: Long, result: ResizeResult) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.popsIn(0.92f).fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(Spacing.large),
             verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-            ) {
-                Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(
-                    text = stringResource(R.string.resize_result_under_limit, formatSize(result.maxBytes)),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-            Text(formatSize(result.sizeBytes), style = MaterialTheme.typography.displayMedium)
+            UnderLimit(stringResource(R.string.resize_result_under_limit, formatSize(result.maxBytes)))
+            ResultSize(from = originalBytes, to = result.sizeBytes)
             Text(
                 text = result.quality?.let { stringResource(R.string.resize_result_jpeg_quality, it) }
                     ?: stringResource(R.string.format_png),

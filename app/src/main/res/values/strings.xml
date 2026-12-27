@@ -38,30 +38,41 @@
     <!-- Exam forms. Names of exams and bodies stay as people know them. -->
     <string name="form_ibps" translatable="false">IBPS</string>
     <string name="form_ibps_covers">Bank PO, Clerk and RRB posts</string>
-    <string name="form_ibps_basis">IBPS CRP PO/MT-XVI notice, 30 June 2026</string>
+    <string name="form_ibps_basis">IBPS CRP CSA-XVI notice, 1 August 2026</string>
     <string name="form_sbi" translatable="false">SBI</string>
     <string name="form_sbi_covers">PO and Clerk posts</string>
-    <string name="form_sbi_basis">SBI PO notice CRPD/PO/2026-27/09</string>
+    <string name="form_sbi_basis">SBI Clerk notice CRPD/CR/2026-27/17, August 2026</string>
     <string name="form_ssc" translatable="false">SSC</string>
     <string name="form_ssc_covers">CGL, CHSL, CPO and more</string>
-    <string name="form_ssc_basis">SSC CGL 2026</string>
+    <string name="form_ssc_basis">SSC CGL notice, 21 May 2026</string>
     <string name="form_rrb" translatable="false">Railway</string>
     <string name="form_rrb_covers">RRB NTPC, ALP and more</string>
-    <string name="form_rrb_basis">RRB NTPC, CEN 06/2026</string>
+    <string name="form_rrb_basis">RRB NTPC notice CEN 06/2026, 7 October 2026</string>
     <string name="form_upsc" translatable="false">UPSC</string>
     <string name="form_upsc_covers">Civil Services and others</string>
-    <string name="form_upsc_basis">UPSC Civil Services 2026</string>
+    <string name="form_upsc_basis">UPSC photo and signature instructions, February 2026</string>
     <string name="form_neet" translatable="false">NEET UG</string>
     <string name="form_neet_covers">Medical entrance, by NTA</string>
-    <string name="form_neet_basis">NEET UG 2026</string>
+    <string name="form_neet_basis">NEET UG 2026 bulletin, February 2026</string>
     <string name="form_file_photo">Photo</string>
     <string name="form_file_signature">Signature</string>
     <string name="form_file_thumb">Left thumb print</string>
     <string name="form_file_declaration">Handwritten declaration</string>
+    <string name="form_file_impressions">Finger and thumb prints</string>
+    <string name="form_documents_title">Certificates, as PDF</string>
+    <string name="form_documents_up_to">up to %1$d KB · PDF</string>
+    <string name="form_documents_range">%1$d–%2$d KB · PDF</string>
+    <string name="form_documents_ibps">Your 10th class certificate on an A4 page, and any other certificate the notice asks you for.</string>
+    <string name="form_documents_rrb">Only for SC and ST candidates who want the free travel pass. The notice says less than 400 KB.</string>
+    <string name="form_documents_neet">Class 10 certificate and marksheet, and category or disability certificates if they apply to you.</string>
     <string name="form_tip_photo">Recent and in colour, against a plain light background. No cap or dark glasses.</string>
     <string name="form_tip_photo_upsc">Plain white background, with your face filling about three quarters of the photo. Avoid filters and edits.</string>
     <string name="form_tip_photo_neet">Recent, on a white background, with your face and both ears clear.</string>
     <string name="form_tip_signature">Black pen on white paper, in your usual handwriting. Block capitals are refused.</string>
+    <string name="form_tip_signature_ssc">About 6 cm wide and 2 cm high. Blurred or very small signatures are refused.</string>
+    <string name="form_tip_signature_rrb">Black pen on white paper, in joined handwriting. Capitals and separate letters are refused.</string>
+    <string name="form_tip_signature_neet">Clear and easy to read.</string>
+    <string name="form_tip_impressions">The fingers and thumbs of both hands. Unclear prints are refused.</string>
     <string name="form_tip_signature_upsc">Sign three times, one below the other, in black on white paper. Photograph all three together.</string>
     <string name="form_tip_thumb">Press your left thumb on white paper in black or blue ink.</string>
     <string name="form_tip_declaration">Copy the text from the notice by hand, in English, in black ink. Not in capitals.</string>
@@ -75,7 +86,7 @@
     <string name="form_rule_px">%1$s px</string>
     <string name="form_rule_px_at_least">at least %1$s px</string>
     <string name="form_rule_px_range">%1$s to %2$s px</string>
-    <string name="form_rule_px_square">%1$d–%2$d px square</string>
+    <string name="form_rule_px_square">%1$d–%2$d px a side</string>
     <string name="form_rules_two">%1$s ·\u00A0JPG</string>
     <string name="form_rules_three">%1$s · %2$s ·\u00A0JPG</string>
     <string name="form_make">Make it</string>
@@ -87,7 +98,6 @@
     <string name="form_live_only_title">No photo to prepare</string>
     <string name="form_live_only_body">The site takes your photo live with a camera while you apply. A photo of a photo gets refused. Sit facing a light, in front of a plain wall.</string>
     <string name="form_source_official">Rules from the %1$s.</string>
-    <string name="form_source_guides">Rules for %1$s from exam guides, not read from the official notice.</string>
     <string name="form_source_check">Forms change every year. Compare with your own notice before you upload; you can edit every number. FormKit isn\'t connected to any exam body.</string>
     <string name="form_preset_title">Set up for your %1$s %2$s</string>
     <string name="form_check_passes">Meets the %1$s %2$s rules</string>

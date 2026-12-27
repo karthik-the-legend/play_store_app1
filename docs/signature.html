@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- Written by docs/_src/build.mjs. Change it there. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signature tools: clean, remove background or draw | FormKit</title>
+<meta name="description" content="Turn a photo of your signature into clean ink on white or transparent, or draw one. Set the pixels and KB your form needs. No upload.">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://karthik-the-legend.github.io/play_store_app1/signature.html">
+<meta property="og:title" content="Signature tools: clean, remove background or draw | FormKit">
+<meta property="og:description" content="Turn a photo of your signature into clean ink on white or transparent, or draw one. Set the pixels and KB your form needs. No upload.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://karthik-the-legend.github.io/play_store_app1/signature.html">
+<meta property="og:image" content="https://karthik-the-legend.github.io/play_store_app1/store-assets/feature-graphic-1024x500.png">
+<link rel="alternate" hreflang="en" href="https://karthik-the-legend.github.io/play_store_app1/signature.html">
+<link rel="alternate" hreflang="hi" href="https://karthik-the-legend.github.io/play_store_app1/signature.html?lang=hi">
+<link rel="icon" href="site/icon.png">
+<link rel="preload" href="site/anek-bold.woff2" as="font" type="font/woff2" crossorigin>
+<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
+<link rel="stylesheet" href="site/site.css">
+<script type="module" src="site/ui.js"></script>
+<script type="module" src="site/signature.js"></script>
+</head>
+<body class="working">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="in">
+  <a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a>
+  <nav aria-label="Main"><a href="./">Home</a><a href="photo.html">Photo Tools</a><a href="signature.html" aria-current="page">Signature Tools</a><a href="pdf.html">PDF Tools</a><a href="exams.html">Exam Requirements</a><a href="about.html">About</a></nav>
+  <a class="lang" href="?lang=hi" lang="hi">हिन्दी</a>
+  <a class="btn small" href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Download App</a>
+  <button class="menu" type="button" aria-expanded="false" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="site/icons.svg#menu"/></svg></button>
+</div></header>
+<main id="main">
+<div class="desk signature"><div class="heads"><div data-for="photo"><h1>Signature Maker</h1><p>Photograph your signature. Shadows and ruled lines come out.</p></div><div data-for="remove"><h1>Signature Background Remover</h1><p>Keep only the ink, on a transparent background.</p></div><div data-for="draw"><h1>Draw Signature</h1><p>Sign with a finger, pen or mouse.</p></div></div><nav class="tabs" aria-label="Signature tools"><a href="#photo"><svg class="i" aria-hidden="true"><use href="site/icons.svg#signature"/></svg>Signature Maker</a><a href="#remove"><svg class="i" aria-hidden="true"><use href="site/icons.svg#eraser"/></svg>Signature Background Remover</a><a href="#draw"><svg class="i" aria-hidden="true"><use href="site/icons.svg#pen-line"/></svg>Draw Signature</a></nav><div class="rule" id="rule" hidden></div>
+<div class="bench">
+  <form class="panel" id="panel" aria-label="Settings">
+    <div data-for="photo remove"><label class="range"><span>Ink strength</span><input type="range" id="ink" min="0" max="100" value="50"></label><p class="hint">Raise it if thin strokes are missing. Lower it if marks from the paper show.</p></div>
+    <div data-for="draw"><label class="range"><span>Pen thickness</span><input type="range" id="nib" min="2" max="12" value="5"></label></div>
+    <fieldset class="pick" ><legend>Background</legend><label><input type="radio" name="bg" value="white" checked><span>White</span></label><label><input type="radio" name="bg" value="clear"><span>Transparent</span></label></fieldset>
+    <div class="pair"><label class="field"><span>Width</span><span class="unit"><input id="w" type="text" inputmode="numeric" autocomplete="off" placeholder="Auto"><i>px</i></span></label><label class="field"><span>Height</span><span class="unit"><input id="h" type="text" inputmode="numeric" autocomplete="off" placeholder="Auto"><i>px</i></span></label></div>
+    <label class="field"><span>File size limit</span><span class="unit"><input id="kb" type="text" inputmode="numeric" autocomplete="off" ><i>KB</i></span></label><div class="chips" data-target="kb"><button type="button" data-value="20">20 KB</button><button type="button" data-value="50">50 KB</button><button type="button" data-value="100">100 KB</button><button type="button" data-value="">No limit</button></div>
+    <label class="field"><span>Smallest size allowed, if your form has one</span><span class="unit"><input id="min" type="text" inputmode="numeric" autocomplete="off" ><i>KB</i></span></label>
+    <label class="field"><span>Output format</span><select id="format"><option value="jpg">JPG</option><option value="png">PNG</option></select></label>
+  </form>
+  <section class="stage" id="stage" aria-label="Preview">
+    <div data-for="photo remove"><div class="drop" id="drop"><div><svg class="i" aria-hidden="true"><use href="site/icons.svg#upload"/></svg><b id="drop-title">Drop a photo of your signature</b><p id="drop-text">Black pen on plain white paper works best</p><button class="btn" type="button" id="choose"><svg class="i" aria-hidden="true"><use href="site/icons.svg#plus"/></svg><span id="choose-text">Select file</span></button><button class="btn line" type="button" id="snap"><svg class="i" aria-hidden="true"><use href="site/icons.svg#camera"/></svg>Use the camera</button><input type="file" id="camera" accept="image/*" capture="environment" hidden><input type="file" id="file" accept="image/*" hidden><small><svg class="i" aria-hidden="true"><use href="site/icons.svg#lock"/></svg>Your file stays on this device.</small></div></div></div>
+    <div class="work" id="work" hidden><p class="hint">Move the corners so only the signature is inside.</p><div class="crop" id="crop"></div><button class="plain" type="button" id="again"><svg class="i" aria-hidden="true"><use href="site/icons.svg#image"/></svg>Change photo</button></div>
+    <div data-for="draw"><div class="pad" id="pad"><canvas id="ink-pad" aria-label="Sign here with a finger, pen or mouse"></canvas><span>Sign here</span></div><div class="under"><button class="plain" type="button" id="undo" disabled><svg class="i" aria-hidden="true"><use href="site/icons.svg#undo-2"/></svg>Undo</button><button class="plain" type="button" id="wipe" disabled><svg class="i" aria-hidden="true"><use href="site/icons.svg#trash-2"/></svg>Clear</button></div></div>
+    <figure class="done" id="done" hidden><img id="result" alt="The finished signature"><figcaption id="after"></figcaption></figure>
+    <p class="wrong" id="wrong" role="alert"></p>
+    <div class="saver"><div id="outcome" role="status"></div><button class="btn" type="button" id="save" disabled><svg class="i" aria-hidden="true"><use href="site/icons.svg#download"/></svg><span id="save-text">Download</span></button></div>
+  </section>
+</div></div>
+</main>
+<footer><div class="in">
+  <div class="foot">
+    <div><a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a><p>Photos, signatures and PDFs, ready for any form.</p></div>
+    <div><h2>Product</h2><ul><li><a href="photo.html">Photo Tools</a></li><li><a href="signature.html">Signature Tools</a></li><li><a href="pdf.html">PDF Tools</a></li><li><a href="exams.html">Exam Requirements</a></li></ul></div>
+    <div><h2>FormKit</h2><ul><li><a href="about.html">About Us</a></li><li><a href="mailto:karthikks1112@gmail.com">Contact</a></li><li><a href="mailto:karthikks1112@gmail.com?subject=FormKit%20website%3A%20a%20problem">Report a problem</a></li><li><a href="https://github.com/karthik-the-legend/play_store_app1" target="_blank" rel="noopener">Source code</a></li></ul></div>
+    <div><h2>Legal and app</h2><ul><li><a href="privacy-policy">Privacy Policy</a></li><li><a href="terms.html">Terms and Conditions</a></li><li><a href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Google Play Store</a></li></ul></div>
+  </div>
+  <p>FormKit is an independent utility platform and is not affiliated with any examination authority.</p>
+  <p>Rules change every year; always compare with your official notice.</p>
+  <p data-review hidden>The Hindi on this site has not been checked by a translator yet. If something is unclear, use the English page.</p>
+</div></footer>
+</body>
+</html>

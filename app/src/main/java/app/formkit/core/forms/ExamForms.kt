@@ -10,6 +10,7 @@ enum class FileKind(@StringRes val title: Int) {
     Signature(R.string.form_file_signature),
     Thumb(R.string.form_file_thumb),
     Declaration(R.string.form_file_declaration),
+    Impressions(R.string.form_file_impressions),
 }
 
 /** One file a form asks for. Always JPEG: every form here refuses anything else. */
@@ -30,59 +31,76 @@ data class FormFile(
 ) {
     /** The shape to draw before a file exists. */
     val shape: PixelSize
-        get() = size ?: if (kind == FileKind.Photo) PixelSize(35, 45) else PixelSize(3, 1)
+        get() = size ?: when (kind) {
+            FileKind.Photo -> PixelSize(35, 45)
+            FileKind.Impressions -> PixelSize(4, 3)
+            else -> PixelSize(3, 1)
+        }
 }
 
-/** Where the numbers came from, which the screen says out loud. */
-enum class RulesSource { OfficialNotice, ExamGuides }
+/** Certificates a form also wants, as PDFs. FormKit only shrinks these, so there's nothing to tick off. */
+data class FormDocuments(
+    @StringRes val title: Int,
+    /** Null when the notice gives only a maximum. */
+    val minKb: Int?,
+    val maxKb: Int,
+)
 
 /**
  * The upload rules of a well-known form.
  *
  * Rules change between years, and a wrong number here costs someone their application. So each one
- * records its source, the screen always says to compare with the notice, and every number stays
- * editable in the tool. How each was checked is in DECISIONS.md, "Exam forms".
+ * records its notice, the screen always says to compare with your own, and every number stays
+ * editable in the tool. How each was checked is in DECISIONS.md, "Exam forms". The website's copy is
+ * docs/site/rules.json; SiteRulesTest fails when the two disagree.
  */
 enum class ExamForm(
     val id: String,
     @StringRes val title: Int,
     @StringRes val covers: Int,
-    val source: RulesSource,
     /** The notice the numbers are from. */
     @StringRes val basis: Int,
     /** The form takes a photo with the camera while applying: no file to prepare for that part. */
     val livePhoto: Boolean,
     val files: List<FormFile>,
+    val documents: FormDocuments? = null,
 ) {
     Ibps(
-        "ibps", R.string.form_ibps, R.string.form_ibps_covers, RulesSource.OfficialNotice, R.string.form_ibps_basis, livePhoto = true,
+        "ibps", R.string.form_ibps, R.string.form_ibps_covers, R.string.form_ibps_basis, livePhoto = true,
         bankFiles("ibps"),
+        FormDocuments(R.string.form_documents_ibps, minKb = null, maxKb = 500),
     ),
     Sbi(
-        "sbi", R.string.form_sbi, R.string.form_sbi_covers, RulesSource.OfficialNotice, R.string.form_sbi_basis, livePhoto = true,
+        "sbi", R.string.form_sbi, R.string.form_sbi_covers, R.string.form_sbi_basis, livePhoto = true,
         bankFiles("sbi"),
     ),
     Ssc(
-        "ssc", R.string.form_ssc, R.string.form_ssc_covers, RulesSource.ExamGuides, R.string.form_ssc_basis, livePhoto = true,
-        listOf(FormFile("ssc/signature", FileKind.Signature, 10, 20, null, R.string.form_tip_signature)),
+        "ssc", R.string.form_ssc, R.string.form_ssc_covers, R.string.form_ssc_basis, livePhoto = true,
+        // "About 6.0 cm x 2.0 cm", with no pixels: 600x200 is that shape, sharp enough to read.
+        listOf(FormFile("ssc/signature", FileKind.Signature, 10, 20, PixelSize(600, 200), R.string.form_tip_signature_ssc, null, null)),
     ),
     Railway(
-        "rrb", R.string.form_rrb, R.string.form_rrb_covers, RulesSource.ExamGuides, R.string.form_rrb_basis, livePhoto = true,
-        listOf(FormFile("rrb/signature", FileKind.Signature, 30, 49, PixelSize(280, 160), R.string.form_tip_signature, PixelSize(140, 60), null)),
+        "rrb", R.string.form_rrb, R.string.form_rrb_covers, R.string.form_rrb_basis, livePhoto = true,
+        // 35 x 20 mm, NTPC's box, at twice the 100 DPI it asks for. Station Master's box is 50 mm wide, so it fits there too.
+        listOf(FormFile("rrb/signature", FileKind.Signature, 30, 49, PixelSize(280, 160), R.string.form_tip_signature_rrb, PixelSize(140, 60), null)),
+        FormDocuments(R.string.form_documents_rrb, minKb = null, maxKb = 400),
     ),
     Upsc(
-        "upsc", R.string.form_upsc, R.string.form_upsc_covers, RulesSource.ExamGuides, R.string.form_upsc_basis, livePhoto = true,
+        "upsc", R.string.form_upsc, R.string.form_upsc_covers, R.string.form_upsc_basis, livePhoto = true,
         listOf(
-            FormFile("upsc/photo", FileKind.Photo, 20, 200, PixelSize(600, 600), R.string.form_tip_photo_upsc, PixelSize(350, 350), PixelSize(1000, 1000)),
+            FormFile("upsc/photo", FileKind.Photo, 20, 200, PixelSize(600, 600), R.string.form_tip_photo_upsc, null, null),
             FormFile("upsc/signature", FileKind.Signature, 20, 100, PixelSize(450, 450), R.string.form_tip_signature_upsc, PixelSize(350, 350), PixelSize(500, 500)),
         ),
     ),
     Neet(
-        "neet", R.string.form_neet, R.string.form_neet_covers, RulesSource.ExamGuides, R.string.form_neet_basis, livePhoto = false,
+        "neet", R.string.form_neet, R.string.form_neet_covers, R.string.form_neet_basis, livePhoto = true,
         listOf(
             FormFile("neet/photo", FileKind.Photo, 10, 200, PixelSize(413, 531), R.string.form_tip_photo_neet, null, null),
-            FormFile("neet/signature", FileKind.Signature, 10, 100, null, R.string.form_tip_signature),
+            FormFile("neet/signature", FileKind.Signature, 10, 100, null, R.string.form_tip_signature_neet),
+            // The bulletin says 10-200 KB in one place and 50-300 KB in another. This range fits both.
+            FormFile("neet/impressions", FileKind.Impressions, 50, 200, null, R.string.form_tip_impressions),
         ),
+        FormDocuments(R.string.form_documents_neet, minKb = 50, maxKb = 300),
     ),
     ;
 

@@ -110,6 +110,10 @@ private fun DrawScope.drawPlaceholder(kind: FileKind, ink: Color) {
             val rh = h * 0.22f * ring
             drawOval(ink, Offset((w - rw) / 2, (h - rh) / 2), Size(rw, rh), style = pen)
         }
+        FileKind.Impressions -> for (hand in 0..1) for (finger in 0..4) {
+            val x = w * (0.06f + hand * 0.46f + finger * 0.087f)
+            drawOval(ink, Offset(x, h * if (finger == hand * 4) 0.5f else 0.28f), Size(w * 0.065f, h * 0.24f), style = pen)
+        }
         FileKind.Declaration -> for (line in 0..3) {
             val y = h * (0.24f + line * 0.18f)
             drawLine(ink, Offset(w * 0.12f, y), Offset(w * if (line == 3) 0.5f else 0.88f, y), pen.width, StrokeCap.Round)

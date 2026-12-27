@@ -1,5 +1,6 @@
 package app.formkit.feature.home
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
@@ -53,6 +55,8 @@ import app.formkit.core.forms.FileKind
 import app.formkit.core.ui.components.FormBox
 import app.formkit.core.ui.theme.FormKitTheme
 import app.formkit.core.ui.theme.Spacing
+import app.formkit.core.ui.theme.growsInto
+import app.formkit.core.ui.theme.pressable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -171,14 +175,23 @@ private fun FormShelf(onFormClick: (ExamForm) -> Unit) {
     }
 }
 
+/** What ties a card to the screen it opens, so one can grow into the other. */
+internal fun toolCardKey(tool: Tool) = "tool/${tool.name}"
+internal fun formCardKey(formId: String) = "form/$formId"
+
 /** A tiny application form: its boxes in their true shapes, then whose it is. */
 @Composable
 private fun FormCard(form: ExamForm, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
     Card(
         onClick = onClick,
+        interactionSource = touch,
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.width(148.dp),
+        modifier = Modifier
+            .growsInto(formCardKey(form.id), MaterialTheme.shapes.medium)
+            .pressable(touch)
+            .width(148.dp),
     ) {
         Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Row(
@@ -229,11 +242,16 @@ private fun FeaturedToolCard(tool: Tool, onClick: () -> Unit) {
     val dark = colors.background.luminance() < 0.5f
     val container = if (dark) colors.primaryContainer else colors.primary
     val content = if (dark) colors.onPrimaryContainer else colors.onPrimary
+    val touch = remember { MutableInteractionSource() }
     Card(
         onClick = onClick,
+        interactionSource = touch,
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .growsInto(toolCardKey(tool), MaterialTheme.shapes.medium)
+            .pressable(touch)
+            .fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(Spacing.large),
@@ -271,11 +289,15 @@ private fun FeaturedToolCard(tool: Tool, onClick: () -> Unit) {
 
 @Composable
 private fun ToolCard(tool: Tool, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
     Card(
         onClick = onClick,
+        interactionSource = touch,
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         modifier = Modifier
+            .growsInto(toolCardKey(tool), MaterialTheme.shapes.medium)
+            .pressable(touch)
             .fillMaxWidth()
             .heightIn(min = 152.dp),
     ) {

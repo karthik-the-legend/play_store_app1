@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- Written by docs/_src/build.mjs. Change it there. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo tools: resize, compress, passport size and background | FormKit</title>
+<meta name="description" content="Resize a photo to exact pixels and KB, make passport photos, change the background and print a 4×6 sheet. In your browser, with no upload.">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://karthik-the-legend.github.io/play_store_app1/photo.html">
+<meta property="og:title" content="Photo tools: resize, compress, passport size and background | FormKit">
+<meta property="og:description" content="Resize a photo to exact pixels and KB, make passport photos, change the background and print a 4×6 sheet. In your browser, with no upload.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://karthik-the-legend.github.io/play_store_app1/photo.html">
+<meta property="og:image" content="https://karthik-the-legend.github.io/play_store_app1/store-assets/feature-graphic-1024x500.png">
+<link rel="alternate" hreflang="en" href="https://karthik-the-legend.github.io/play_store_app1/photo.html">
+<link rel="alternate" hreflang="hi" href="https://karthik-the-legend.github.io/play_store_app1/photo.html?lang=hi">
+<link rel="icon" href="site/icon.png">
+<link rel="preload" href="site/anek-bold.woff2" as="font" type="font/woff2" crossorigin>
+<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
+<link rel="stylesheet" href="site/site.css">
+<script type="module" src="site/ui.js"></script>
+<script type="module" src="site/photo.js"></script>
+</head>
+<body class="working">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="in">
+  <a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a>
+  <nav aria-label="Main"><a href="./">Home</a><a href="photo.html" aria-current="page">Photo Tools</a><a href="signature.html">Signature Tools</a><a href="pdf.html">PDF Tools</a><a href="exams.html">Exam Requirements</a><a href="about.html">About</a></nav>
+  <a class="lang" href="?lang=hi" lang="hi">हिन्दी</a>
+  <a class="btn small" href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Download App</a>
+  <button class="menu" type="button" aria-expanded="false" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="site/icons.svg#menu"/></svg></button>
+</div></header>
+<main id="main">
+<div class="desk photo"><div class="heads"><div data-for="resize"><h1>Resize Photo</h1><p>Set exact pixels and a KB limit together.</p></div><div data-for="compress"><h1>Compress Photo</h1><p>Get under a KB limit and keep the best quality that fits.</p></div><div data-for="passport"><h1>Passport Size Photo</h1><p>35×45 mm, 2×2 inch or 51×51 mm, with a guide for your head.</p></div><div data-for="background"><h1>Change Photo Background</h1><p>White, blue, grey or any colour.</p></div><div data-for="sheet"><h1>4×6 Print Sheet</h1><p>Several copies on one sheet, at their true size.</p></div></div><nav class="tabs" aria-label="Photo tools"><a href="#resize"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scaling"/></svg>Resize Photo</a><a href="#compress"><svg class="i" aria-hidden="true"><use href="site/icons.svg#minimize-2"/></svg>Compress Photo</a><a href="#passport"><svg class="i" aria-hidden="true"><use href="site/icons.svg#id-card"/></svg>Passport Size Photo</a><a href="#background"><svg class="i" aria-hidden="true"><use href="site/icons.svg#paint-bucket"/></svg>Change Photo Background</a><a href="#sheet"><svg class="i" aria-hidden="true"><use href="site/icons.svg#layout-grid"/></svg>4×6 Print Sheet</a></nav><div class="rule" id="rule" hidden></div>
+<div class="bench">
+  <form class="panel" id="panel" aria-label="Settings">
+    <div data-for="passport sheet"><label class="field"><span>Photo size</span><select id="preset"><option value="35x45">35×45 mm (India, Schengen)</option><option value="50.8x50.8">2×2 inch (United States)</option><option value="51x51">51×51 mm</option></select></label></div>
+    <div data-for="resize"><div class="pair"><label class="field"><span>Width</span><span class="unit"><input id="w" type="text" inputmode="numeric" autocomplete="off" ><i>px</i></span></label><label class="field"><span>Height</span><span class="unit"><input id="h" type="text" inputmode="numeric" autocomplete="off" ><i>px</i></span></label></div>
+      <label class="tick"><input type="checkbox" id="lock" checked><span>Keep the shape of the photo</span></label></div>
+    <div data-for="background passport"><fieldset class="pick" id="bgs"><legend>Background</legend><label><input type="radio" name="bg" value="keep" checked><span>Keep</span></label><label><input type="radio" name="bg" value="#ffffff"><span>White</span></label><label><input type="radio" name="bg" value="#d8e7f5"><span>Blue</span></label><label><input type="radio" name="bg" value="#e2e2e4"><span>Grey</span></label><label><input type="radio" name="bg" value="custom"><span>Custom</span></label><label><input type="radio" name="bg" value="clear"><span>None</span></label></fieldset>
+      <label class="field colour" id="colour" hidden><span>Your colour</span><input type="color" id="tone" value="#a9c7ea"></label></div>
+    <div data-for="resize compress passport background"><label class="field"><span>File size limit</span><span class="unit"><input id="kb" type="text" inputmode="numeric" autocomplete="off" ><i>KB</i></span></label><div class="chips" data-target="kb"><button type="button" data-value="20">20 KB</button><button type="button" data-value="50">50 KB</button><button type="button" data-value="100">100 KB</button><button type="button" data-value="200">200 KB</button><button type="button" data-value="">No limit</button></div>
+      <label class="field"><span>Smallest size allowed, if your form has one</span><span class="unit"><input id="min" type="text" inputmode="numeric" autocomplete="off" ><i>KB</i></span></label></div>
+    <div data-for="compress"><label class="tick"><input type="checkbox" id="exact"><span>Keep the same pixels, even if quality drops</span></label></div>
+    <div data-for="resize compress background"><label class="field"><span>Output format</span><select id="format"><option value="jpg">JPG</option><option value="png">PNG</option><option value="webp">WebP</option></select></label></div>
+    <div data-for="sheet"><label class="field"><span>Copies</span><select id="count"></select></label><fieldset class="pick" ><legend>Save as</legend><label><input type="radio" name="as" value="jpg" checked><span>JPG</span></label><label><input type="radio" name="as" value="pdf"><span>PDF</span></label></fieldset><p class="hint">Print at 100% or “actual size” on 4×6 inch paper. Set the background and position under Passport Size Photo.</p></div>
+  </form>
+  <section class="stage" id="stage" aria-label="Preview">
+    <div class="drop" id="drop"><div><svg class="i" aria-hidden="true"><use href="site/icons.svg#upload"/></svg><b id="drop-title">Drop a photo here</b><p id="drop-text">JPG, PNG or WebP</p><button class="btn" type="button" id="choose"><svg class="i" aria-hidden="true"><use href="site/icons.svg#plus"/></svg><span id="choose-text">Select file</span></button><button class="btn line" type="button" id="snap"><svg class="i" aria-hidden="true"><use href="site/icons.svg#camera"/></svg>Use the camera</button><input type="file" id="camera" accept="image/*" capture="environment" hidden><input type="file" id="file" accept="image/*" hidden><small><svg class="i" aria-hidden="true"><use href="site/icons.svg#lock"/></svg>Your file stays on this device.</small></div></div>
+    <div class="work" id="work" hidden>
+      <div class="frame" id="frame" tabindex="0" role="group" aria-label="Photo position. Drag, or use the arrow keys, plus and minus."><canvas id="view"></canvas><img id="result" alt="The finished photo" hidden><svg id="head" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" hidden><ellipse vector-effect="non-scaling-stroke"/></svg><span class="busy" id="busy" hidden></span></div>
+      <div class="under"><label class="range" id="zoombox"><span>Zoom</span><input type="range" id="zoom" min="100" max="400" value="100"></label><button class="plain" type="button" id="again"><svg class="i" aria-hidden="true"><use href="site/icons.svg#image"/></svg>Change photo</button></div>
+      <dl class="compare"><div><dt>Original</dt><dd id="before"></dd></div><div><dt>Finished</dt><dd id="after"></dd></div></dl>
+    </div>
+    <p class="wrong" id="wrong" role="alert"></p>
+    <div class="saver"><div id="outcome" role="status"></div><button class="btn" type="button" id="save" disabled><svg class="i" aria-hidden="true"><use href="site/icons.svg#download"/></svg><span id="save-text">Download</span></button></div>
+  </section>
+</div></div>
+</main>
+<footer><div class="in">
+  <div class="foot">
+    <div><a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a><p>Photos, signatures and PDFs, ready for any form.</p></div>
+    <div><h2>Product</h2><ul><li><a href="photo.html">Photo Tools</a></li><li><a href="signature.html">Signature Tools</a></li><li><a href="pdf.html">PDF Tools</a></li><li><a href="exams.html">Exam Requirements</a></li></ul></div>
+    <div><h2>FormKit</h2><ul><li><a href="about.html">About Us</a></li><li><a href="mailto:karthikks1112@gmail.com">Contact</a></li><li><a href="mailto:karthikks1112@gmail.com?subject=FormKit%20website%3A%20a%20problem">Report a problem</a></li><li><a href="https://github.com/karthik-the-legend/play_store_app1" target="_blank" rel="noopener">Source code</a></li></ul></div>
+    <div><h2>Legal and app</h2><ul><li><a href="privacy-policy">Privacy Policy</a></li><li><a href="terms.html">Terms and Conditions</a></li><li><a href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Google Play Store</a></li></ul></div>
+  </div>
+  <p>FormKit is an independent utility platform and is not affiliated with any examination authority.</p>
+  <p>Rules change every year; always compare with your official notice.</p>
+  <p data-review hidden>The Hindi on this site has not been checked by a translator yet. If something is unclear, use the English page.</p>
+</div></footer>
+</body>
+</html>

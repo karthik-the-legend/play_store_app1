@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- Written by docs/_src/build.mjs. Change it there. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exam photo and signature requirements, and a file check | FormKit</title>
+<meta name="description" content="Check your photo, signature or PDF against the official IBPS, SBI, SSC, Railway, UPSC or NEET rules before you upload it. The check runs on your device.">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://karthik-the-legend.github.io/play_store_app1/exams.html">
+<meta property="og:title" content="Exam photo and signature requirements, and a file check | FormKit">
+<meta property="og:description" content="Check your photo, signature or PDF against the official IBPS, SBI, SSC, Railway, UPSC or NEET rules before you upload it. The check runs on your device.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://karthik-the-legend.github.io/play_store_app1/exams.html">
+<meta property="og:image" content="https://karthik-the-legend.github.io/play_store_app1/store-assets/feature-graphic-1024x500.png">
+<link rel="alternate" hreflang="en" href="https://karthik-the-legend.github.io/play_store_app1/exams.html">
+<link rel="alternate" hreflang="hi" href="https://karthik-the-legend.github.io/play_store_app1/exams.html?lang=hi">
+<link rel="icon" href="site/icon.png">
+<link rel="preload" href="site/anek-bold.woff2" as="font" type="font/woff2" crossorigin>
+<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
+<link rel="stylesheet" href="site/site.css">
+<script type="module" src="site/ui.js"></script>
+<script type="module" src="site/exams.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="in">
+  <a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a>
+  <nav aria-label="Main"><a href="./">Home</a><a href="photo.html">Photo Tools</a><a href="signature.html">Signature Tools</a><a href="pdf.html">PDF Tools</a><a href="exams.html" aria-current="page">Exam Requirements</a><a href="about.html">About</a></nav>
+  <a class="lang" href="?lang=hi" lang="hi">हिन्दी</a>
+  <a class="btn small" href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Download App</a>
+  <button class="menu" type="button" aria-expanded="false" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="site/icons.svg#menu"/></svg></button>
+</div></header>
+<main id="main">
+<section class="check" id="check"><div class="in">
+  <div class="heads"><h1>Check your file against the official rules</h1><p>Choose your exam and your file. The check runs on your device, and the file is never uploaded.</p></div>
+  <div class="bench" id="tool">
+    <div class="ask">
+      <fieldset class="step bodies-pick" id="bodies"><legend><i>1</i>Your exam</legend><label><input type="radio" name="body" value="ibps" checked disabled><span>IBPS</span></label><label><input type="radio" name="body" value="sbi" disabled><span>SBI</span></label><label><input type="radio" name="body" value="ssc" disabled><span>SSC</span></label><label><input type="radio" name="body" value="rrb" disabled><span>Railway</span></label><label><input type="radio" name="body" value="upsc" disabled><span>UPSC</span></label><label><input type="radio" name="body" value="neet" disabled><span>NEET</span></label>
+        <label class="field"><span>Form</span><select id="exam" disabled><option>IBPS Clerk 2026</option></select></label></fieldset>
+      <fieldset class="step" id="files"><legend><i>2</i>Your document</legend><div class="pick" id="file"><label><input type="radio" name="doc" checked disabled><span>Photo</span></label></div></fieldset>
+      <p class="source" id="source"></p>
+    </div>
+    <div class="answer">
+      <div class="need" id="need" data-error="The exam rules didn’t load. Check your connection and reload the page. परीक्षा के नियम लोड नहीं हुए। इंटरनेट देखकर पेज दोबारा खोलें।"><h2><i>3</i>Your file</h2></div>
+      <div class="drop" id="drop"><div><svg class="i" aria-hidden="true"><use href="site/icons.svg#upload"/></svg><b id="gotext">Choose your photo</b><button class="btn" type="button" id="go" disabled>Select file</button><input id="input" type="file" accept="image/*" hidden><small><svg class="i" aria-hidden="true"><use href="site/icons.svg#lock"/></svg>Your file stays on this device.</small></div></div>
+      <div id="live"></div>
+      <section class="result" id="result" aria-label="Result"></section>
+      <p class="hide" id="status" role="status"></p>
+      <noscript><p>This page needs JavaScript to show the exam rules and check files.</p></noscript>
+    </div>
+  </div>
+</div></section>
+<section class="band tint exams" id="exams"><div class="in">
+  <h2>What each exam asks for</h2>
+  <p class="lead">Taken from the official notices. Rules change every year, so compare with your own notice before you upload.</p>
+  <div id="cards" data-mail="karthikks1112@gmail.com"></div>
+</div></section>
+<section class="band failed" id="failed"><div class="in"><h2>Why uploads get refused</h2><ul id="failures"></ul></div></section>
+<section class="band tint"><div class="in split faq"><h2>Good to know</h2><div>
+  <details><summary>Will the form definitely accept my file?</summary><p>Nobody can promise that. This checks size, format and pixels, but the exam body can still refuse a photo for another reason.</p></details>
+  <details><summary>My phone says 10 KB but the form says it’s too small</summary><p>Some sites count 1,000 bytes as a KB and others count 1,024. When a file passes one way and not the other, you’ll see “Risky” here.</p></details>
+  <details><summary>Can the Android app do this check?</summary><p>Not in version 1.0.4. The app can set the KB, pixels and format, but the exam rules are only on this page.</p></details>
+</div></div></section>
+</main>
+<footer><div class="in">
+  <div class="foot">
+    <div><a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a><p>Photos, signatures and PDFs, ready for any form.</p></div>
+    <div><h2>Product</h2><ul><li><a href="photo.html">Photo Tools</a></li><li><a href="signature.html">Signature Tools</a></li><li><a href="pdf.html">PDF Tools</a></li><li><a href="exams.html">Exam Requirements</a></li></ul></div>
+    <div><h2>FormKit</h2><ul><li><a href="about.html">About Us</a></li><li><a href="mailto:karthikks1112@gmail.com">Contact</a></li><li><a href="mailto:karthikks1112@gmail.com?subject=FormKit%20website%3A%20a%20problem">Report a problem</a></li><li><a href="https://github.com/karthik-the-legend/play_store_app1" target="_blank" rel="noopener">Source code</a></li></ul></div>
+    <div><h2>Legal and app</h2><ul><li><a href="privacy-policy">Privacy Policy</a></li><li><a href="terms.html">Terms and Conditions</a></li><li><a href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Google Play Store</a></li></ul></div>
+  </div>
+  <p>FormKit is an independent utility platform and is not affiliated with any examination authority.</p>
+  <p>Rules change every year; always compare with your official notice.</p>
+  <p data-review hidden>The Hindi on this site has not been checked by a translator yet. If something is unclear, use the English page.</p>
+</div></footer>
+</body>
+</html>

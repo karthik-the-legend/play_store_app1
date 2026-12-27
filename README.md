@@ -32,7 +32,7 @@ AdMob or Play Console account.
 | [SPEC.md](SPEC.md) | The brief the app was built to. |
 | [DECISIONS.md](DECISIONS.md) | Every library choice, the measurements behind it, the algorithms, and what was checked on a device. |
 | [RELEASE.md](RELEASE.md) | Signing, AdMob IDs and how to build the bundle to upload. |
-| [docs/](docs) | Privacy policy, store listing, Data safety answers, launch checklist, screenshots and store artwork. |
+| [docs/](docs) | Website (written by `node docs/_src/build.mjs`, served by GitHub Pages), privacy policy, store listing, Data safety answers, launch checklist, screenshots and store artwork. |
 
 ## Privacy
 

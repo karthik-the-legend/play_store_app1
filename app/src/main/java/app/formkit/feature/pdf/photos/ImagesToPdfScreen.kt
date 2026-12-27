@@ -49,6 +49,7 @@ import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.BottomActionBar
 import app.formkit.core.ui.components.PrimaryButton
 import app.formkit.core.ui.components.Section
+import app.formkit.core.ui.components.SegmentedChoice
 import app.formkit.core.ui.components.rememberStorageAwareSave
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
@@ -60,7 +61,6 @@ import app.formkit.feature.pdf.common.PdfToolEffects
 import app.formkit.feature.pdf.common.PdfToolStartScreen
 import app.formkit.feature.pdf.common.PickedImage
 import app.formkit.feature.pdf.common.ReorderableColumn
-import app.formkit.feature.pdf.common.SegmentedChoice
 import app.formkit.feature.pdf.common.ToolActivity
 import coil3.compose.AsyncImage
 import java.io.File

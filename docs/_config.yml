@@ -1,0 +1,6 @@
+# GitHub Pages builds the website from this folder: index.html, and privacy-policy.md in _layouts/default.html.
+title: FormKit
+description: Photos, signatures and PDFs at the exact size online forms ask for.
+theme: jekyll-theme-primer
+# Working notes for the store, not pages for visitors.
+exclude: [data-safety.md, launch-checklist.md, store-listing.md]

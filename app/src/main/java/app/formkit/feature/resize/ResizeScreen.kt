@@ -26,13 +26,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -65,11 +61,13 @@ import app.formkit.core.imaging.PixelSize
 import app.formkit.core.imaging.TargetProgress
 import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.BottomActionBar
+import app.formkit.core.ui.components.ChoiceChip
 import app.formkit.core.ui.components.FormPresetNote
 import app.formkit.core.ui.components.NumberField
 import app.formkit.core.ui.components.PrimaryButton
 import app.formkit.core.ui.components.ProgressDialog
 import app.formkit.core.ui.components.Section
+import app.formkit.core.ui.components.SegmentedChoice
 import app.formkit.core.ui.components.rememberStorageAwareSave
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.shareFile
@@ -326,7 +324,7 @@ private fun TargetSizeSection(
     Section(stringResource(R.string.resize_section_size), stringResource(R.string.resize_section_size_hint)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
             SizePreset.entries.forEach { preset ->
-                FilterChip(
+                ChoiceChip(
                     selected = options.sizePreset == preset,
                     onClick = { onOptionsChange { it.copy(sizePreset = preset) } },
                     label = {
@@ -385,7 +383,7 @@ private fun DimensionsSection(
     Section(stringResource(R.string.resize_section_dimensions), stringResource(R.string.resize_section_dimensions_hint)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
             DimensionPreset.entries.forEach { preset ->
-                FilterChip(
+                ChoiceChip(
                     selected = options.dimensionPreset == preset,
                     onClick = { onOptionsChange { it.copy(dimensionPreset = preset) } },
                     label = { Text(dimensionLabel(preset)) },
@@ -441,24 +439,19 @@ private fun FormatSection(
     onOptionsChange: ((ResizeOptions) -> ResizeOptions) -> Unit,
 ) {
     Section(stringResource(R.string.resize_section_format)) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            OutputFormat.entries.forEachIndexed { index, format ->
-                SegmentedButton(
-                    selected = options.format == format,
-                    onClick = { onOptionsChange { it.copy(format = format) } },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = OutputFormat.entries.size),
-                ) {
-                    Text(
-                        stringResource(
-                            when (format) {
-                                OutputFormat.Jpeg -> R.string.format_jpeg
-                                OutputFormat.Png -> R.string.format_png
-                            },
-                        ),
-                    )
-                }
-            }
-        }
+        SegmentedChoice(
+            options = OutputFormat.entries,
+            selected = options.format,
+            onSelect = { format -> onOptionsChange { it.copy(format = format) } },
+            label = { format ->
+                stringResource(
+                    when (format) {
+                        OutputFormat.Jpeg -> R.string.format_jpeg
+                        OutputFormat.Png -> R.string.format_png
+                    },
+                )
+            },
+        )
         Text(
             text = stringResource(
                 when (options.format) {
