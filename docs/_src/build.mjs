@@ -254,8 +254,8 @@ page('index.html', {
     <h2>FormKit for Android</h2>
     <p class="lead">The same photo, signature and PDF tools in your pocket. They work without internet.</p>
     <a class="btn" href="${PLAY}" target="_blank" rel="noopener">${icon('play')}Get it on Google Play</a>
-    <p class="fine">Version 1.0.4, for Android 7 and newer. Free with ads. One payment removes them for good. The exam check is on this website only, not in this version of the app.</p></div>
-  <figure class="phones"><div><img src="site/phone-home.webp" alt="The home screen of the app’s new design" width="540" height="1200" loading="lazy"><img src="site/phone-tools.webp" alt="All nine tools in the app’s new design" width="540" height="1200" loading="lazy"><img src="site/phone-check.webp" alt="A photo that passes an exam check in the app’s new design" width="540" height="1200" loading="lazy"></div><figcaption>These screens show a new design that isn’t on Google Play yet. Version 1.0.4 looks different.</figcaption></figure>
+    <p class="fine">Version 1.1.0, for Android 7 and newer. It checks files against exam rules too. Free with ads. One payment removes them for good.</p></div>
+  <figure class="phones"><div><img src="site/phone-home.webp" alt="The app’s home screen" width="540" height="1200" loading="lazy"><img src="site/phone-tools.webp" alt="The app’s Tools screen, with all nine tools" width="540" height="1200" loading="lazy"><img src="site/phone-check.webp" alt="A photo that passes an exam check in the app" width="540" height="1200" loading="lazy"></div><figcaption>Home, Tools and an exam check in version 1.1.0.</figcaption></figure>
 </div></section>
 
 <section class="band" id="faq"><div class="in split faq"><h2>Questions</h2><div>${homeFaq.map(x => ask(...x)).join('')}</div></div></section>`});
@@ -393,7 +393,7 @@ ${examBench(finder)}
   <details><summary>My phone says 10 KB but the form says it’s too small</summary><p>Some sites count 1,000 bytes as a KB and others count 1,024. When a file passes one way and not the other, you’ll see “Check this” here.</p></details>
   <details><summary>What does “Recommended” mean?</summary><p>The notice says it prefers that pixel size. Another size isn’t against the rule, so it doesn’t count as a problem, but matching it is safest.</p></details>
   <details><summary>Where are my files kept?</summary><p>In this browser tab, while it’s open. They aren’t uploaded or stored, so save the finished ones before you close it.</p></details>
-  <details><summary>Can the Android app do this check?</summary><p>Not in version 1.0.4. The app can set the KB, pixels and format, but the exam rules are only on this page.</p></details>
+  <details><summary>Can the Android app do this check?</summary><p>Yes, from version 1.1.0. Tap “Check your file” on the app’s home screen. It works without internet, and opening the official notice needs a connection.</p></details>
 </div></div></section>`});
 
 // The pages about one job: the working tool first, then what the job needs.
@@ -418,7 +418,7 @@ doc('about.html', 'About FormKit', 'Why FormKit exists, how it works, and how it
 <h2>Who it’s for</h2>
 <p>Students, job seekers and anyone filling in an exam, college or government form, often on a phone and close to a deadline.</p>
 <h2>What you can use</h2>
-<ul><li><b>This website</b> has photo, signature and PDF tools, and a check against the official rules of ${rules.exams.length} exam forms.</li><li><b>The Android app</b> has the photo, signature and PDF tools, and works offline. The exam check isn’t in version 1.0.4.</li></ul>
+<ul><li><b>This website</b> has photo, signature and PDF tools, and a check against the official rules of ${rules.exams.length} exam forms.</li><li><b>The Android app</b> has the same kinds of tools and the exam check, and they work offline.</li></ul>
 <h2>Where the exam rules come from</h2>
 <p>Each rule is copied from the exam body’s own notice, with a link to that notice and the date it was last checked. When a notice is unclear, the page says so.</p>
 <h2>How your files are handled</h2>
@@ -430,7 +430,7 @@ doc('about.html', 'About FormKit', 'Why FormKit exists, how it works, and how it
 <h2>Open-source parts</h2>
 <p>FormKit uses PDF.js and MediaPipe (Apache 2.0), pdf-lib (MIT), Lucide icons (ISC), and the typefaces Plus Jakarta Sans, Inter and IBM Plex Mono (Open Font Licence). <a href="licences.txt">Read the full licences</a>.</p>`);
 doc('terms.html', 'Terms and Conditions', 'The terms for using the FormKit website and its tools.', `
-<p class="lead">These terms cover this website and its tools. Google Play’s terms also apply to the Android app.</p>
+<p class="lead">These terms cover this website and its tools. The Android app has its own <a href="terms-of-service">terms of service</a>.</p>
 <h2>Using the tools</h2>
 <p>The tools are free to use for your own files, or for files you have permission to work with. Don’t use them to forge a document, a photo or a signature.</p>
 <h2>Check before you submit</h2>

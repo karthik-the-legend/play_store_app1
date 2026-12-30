@@ -4,19 +4,17 @@ FormKit is an Android app that gets photos, signatures and PDFs ready for online
 
 | | |
 |---|---|
-| Current release | **1.0.4** |
+| Current release | **1.1.0**, on Google Play since 31 December 2026 |
 | Works on | Android 7.0 and newer |
 | Price | Free with ads; one payment for FormKit Pro removes them |
 | Tools | 9: three for photos and signatures, six for PDFs |
 | Internet | Not needed for any tool; used only for ads and the Pro purchase |
 
-> **Two versions are described here.** Anything marked **[Next]** is built in the project but is **not in 1.0.4**. Everything else is in 1.0.4.
-
 ## Contents
 
 1. [Photo and signature tools](#1-photo-and-signature-tools)
 2. [PDF tools](#2-pdf-tools)
-3. [Exam forms (Next)](#3-exam-forms-next)
+3. [Exam forms](#3-exam-forms)
 4. [Saving, sharing and recent files](#4-saving-sharing-and-recent-files)
 5. [Privacy and permissions](#5-privacy-and-permissions)
 6. [Free version and FormKit Pro](#6-free-version-and-formkit-pro)
@@ -24,7 +22,7 @@ FormKit is an Android app that gets photos, signatures and PDFs ready for online
 8. [Design system](#8-design-system)
 9. [Accessibility](#9-accessibility)
 10. [Known limits](#10-known-limits)
-11. [1.0.4 compared with the next version](#11-104-compared-with-the-next-version)
+11. [What changed from 1.0.4](#11-what-changed-from-104)
 
 ---
 
@@ -45,8 +43,8 @@ Makes a photo fit under a size limit without going over it.
 
 - The result shows before and after, with file size, dimensions and how much smaller it is.
 - If a limit can't be reached, the app says the smallest size it can reach and what to change.
-- **[Next]** Drag the crop to choose which part of the photo stays. In 1.0.4 it always crops from the centre.
-- **[Next]** If a JPEG is under the minimum size, it is made with more real pixels when the form only prefers a pixel size. If that isn't possible, the app says so. It never adds blank data.
+- Drag the crop to choose which part of the photo stays.
+- If a JPEG is under the minimum size, it is made with more real pixels when the form only prefers a pixel size. If that isn't possible, the app says so. It never adds blank data.
 
 ### Passport photo
 
@@ -64,7 +62,7 @@ Turns a portrait into a correctly sized photo with a plain background.
 - **Position:** drag and pinch, with guide lines for the top of the head, eyes and chin. Auto-fit does it for you.
 - **Touch up:** Erase and Restore brushes with adjustable size, undo and undo all.
 - **Print sheet:** 1 to 12 copies on a 4×6 inch sheet, as many as fit, saved as JPEG or PDF. No watermark.
-- **[Next]** Optional white strip under the face with the name and the date the photo was taken.
+- Optional white strip under the face with the name and the date the photo was taken.
 
 ### Signature
 
@@ -100,9 +98,7 @@ For an exact size, space is added around the signature, so no part of the name i
 
 ---
 
-## 3. Exam forms [Next]
-
-**This whole section is not in 1.0.4.**
+## 3. Exam forms
 
 Pick the form you're filling, and each file starts with that form's rules already set.
 
@@ -168,9 +164,7 @@ The app and the website know 14 notices, each with its own number, date, link an
 
 ## 7. The UI, screen by screen
 
-Everything in sections 7 and 8 marked **[Next]** is built and tested but not on Google Play yet. 1.0.4 has a simpler design.
-
-### How the screens connect [Next]
+### How the screens connect
 
 ```text
 First launch:  Welcome (3 pages) ──► Home
@@ -188,20 +182,20 @@ Tool ──► Adjust ──► Result ──► Save / Share / Do another
 
 Three pages with 3D pictures, plus Skip, Next and Get started.
 
-### Home [Next]
+### Home
 
 Search for a tool or exam, your exam forms, checking a file against an exam, the most-used tools, and your latest files.
 
-### Exams and Tools [Next]
+### Exams and Tools
 
 - **Exams:** search by exam or notice number, or pick IBPS, SBI, SSC, Railway, UPSC or NEET. Each shows how many of its files are ready.
 - **Tools:** all nine, grouped into photo, signature and PDF.
 
-### Check a file [Next]
+### Check a file
 
 Pick an exam, a document and a file. Each rule shows **Pass**, **Recommended** or **Must fix** with an icon and words, never colour alone. **Fix this file** opens the right tool with the rule and that file already in place.
 
-### Exam form screen [Next]
+### Exam form screen
 
 A place to prepare the whole set:
 
@@ -233,7 +227,7 @@ Longer jobs show a progress window, for example "Page 3 of 12".
 | Scan to PDF | Built-in camera, draggable corners, look chips, page list |
 | Merge PDFs, Images to PDF | Drag handles and up/down arrows |
 | Split PDF | Page thumbnails to tap |
-| Photo, signature and scan previews | **[Next]** Open full screen and zoom up to 16× |
+| Photo, signature and scan previews | Open full screen and zoom up to 16× |
 
 ### Recent files and Settings
 
@@ -246,7 +240,7 @@ Longer jobs show a progress window, for example "Page 3 of 12".
 
 Built with Kotlin, Jetpack Compose and Material 3. There is one accent colour, and the app looks the same on every phone because it doesn't take colours from the wallpaper.
 
-### Colours [Next]
+### Colours
 
 | Role | Light | Dark |
 |---|---|---|
@@ -260,9 +254,9 @@ Built with Kotlin, Jetpack Compose and Material 3. There is one accent colour, a
 
 A unit test holds every text colour to at least 4.5:1 contrast, in both themes.
 
-### Type [Next]
+### Type
 
-Three open-source typefaces: **Plus Jakarta Sans** for headings, **Inter** for text and **IBM Plex Mono** for sizes and pixels. 1.0.4 uses the phone's own font.
+Three open-source typefaces: **Plus Jakarta Sans** for headings, **Inter** for text and **IBM Plex Mono** for sizes and pixels.
 
 | Style | Size | Used for |
 |---|---|---|
@@ -277,9 +271,8 @@ Three open-source typefaces: **Plus Jakarta Sans** for headings, **Inter** for t
 - **Corners:** 12 dp for buttons, 16 dp for cards.
 - **Spacing:** steps of 4, 8, 16, 24, 32 and 48 dp.
 - **Icons:** the app's own line icons, plus standard ones for back, history and settings.
-- **Illustrations [Next]:** one set of soft 3D pictures, shared with the website.
-- **Motion in 1.0.4:** screens slide slightly and fade over 300 ms.
-- **Motion [Next], "Spring cards":** a tapped card grows into its screen and shrinks back. Cards and main
+- **Illustrations:** one set of soft 3D pictures, shared with the website.
+- **Motion, "Spring cards":** a tapped card grows into its screen and shrinks back. Cards and main
   buttons give under the finger. The marker in a row of choices slides to the new one. Progress opens
   where the button was. On the result, the size counts down (Resize, Compress PDF), and the tick and photo
   spring in. All of it switches off with the phone's "Remove animations" setting.
@@ -299,9 +292,9 @@ Three open-source typefaces: **Plus Jakarta Sans** for headings, **Inter** for t
 - PNG files can only get smaller by reducing their dimensions.
 - There is no way to choose a different save folder.
 
-## 11. 1.0.4 compared with the next version
+## 11. What changed from 1.0.4
 
-| Feature | 1.0.4 | Next |
+| Feature | 1.0.4 | 1.1.0 |
 |---|---|---|
 | All nine tools, print sheets, Pro, dark mode | Yes | Yes |
 | Exam forms with rules filled in | No | Yes |
@@ -317,4 +310,4 @@ Three open-source typefaces: **Plus Jakarta Sans** for headings, **Inter** for t
 
 ---
 
-**Screenshots:** [docs/screenshots](docs/screenshots) shows the 1.0.4 look.
+**Screenshots:** [docs/screenshots/play-1.1.0](docs/screenshots/play-1.1.0) shows this version. The images directly in [docs/screenshots](docs/screenshots) show 1.0.4.
