@@ -75,7 +75,7 @@ Play's metadata policy rejects listings for. The words still earn their place in
 | Asset | Size | Notes |
 |---|---|---|
 | App icon | 512 × 512 PNG | The launcher icon already in the app, exported at 512 px. |
-| Feature graphic | 1024 × 500 PNG | Required. Deep indigo background, the app name, and three tool cards from Home. |
+| Feature graphic | 1024 × 500 PNG | Required. Deep indigo background, the app name, and three tool cards from Home. For 1.1.0: `store-assets/feature-graphic-1.1.0.png`, uploaded with the new screenshots. |
 | Phone screenshots | at least 4, up to 8 | 1080 × 2400 from the emulator; see below. |
 
 ## The eight screenshots
@@ -95,6 +95,12 @@ indigo and white.
 | 8 | Settings | "No account. No uploads." | The privacy row, theme choice and the Pro card. |
 
 Captured versions of all eight are in `docs/screenshots/`.
+
+The eight above show the 1.0.4 design. **For 1.1.0, upload the set in `docs/screenshots/play-1.1.0/`
+instead, once 1.1.0 is live**: 1080 × 1920, captions included, in file-name order. The sample face,
+signature and certificate in it are invented, like the ones described below. Two things to keep out of
+any new capture: the debug build's "₹299.00 (test)" price, and wording that says a form will accept
+the file.
 
 Everything shown in screenshots 2–7 (retaken November 2026) is invented for FormKit:
 
