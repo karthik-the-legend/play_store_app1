@@ -9,6 +9,7 @@ import android.graphics.Paint
 import app.formkit.core.forms.ExamForm
 import app.formkit.core.forms.FileKind
 import app.formkit.core.forms.FormCheck
+import app.formkit.core.forms.allowing
 import app.formkit.core.imaging.AndroidImageCodec
 import app.formkit.core.imaging.OptionsValidation
 import app.formkit.core.imaging.PixelSize
@@ -36,6 +37,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import kotlin.math.sin
+import kotlin.random.Random
 
 /** Makes the real files each form asks for, with Android's own JPEG encoder, and holds them to the form's rules. */
 @RunWith(RobolectricTestRunner::class)
@@ -55,7 +58,9 @@ class FormFilesTest {
         val size = PixelSize(bounds.outWidth, bounds.outHeight)
         val result = FormCheck.of(rules, file.length(), size, bounds.outMimeType == "image/jpeg")
         assertTrue("$id: ${file.length()} bytes, $size, $result", result.passes)
-        // The whole picture still decodes with the extra data in it.
+        // Nothing was added to make up the size: the file ends where the picture does.
+        val bytes = file.readBytes()
+        assertEquals(id, listOf(0xFF, 0xD9), bytes.takeLast(2).map { it.toInt() and 0xFF })
         assertEquals(size.width, BitmapFactory.decodeFile(file.path).width)
     }
 
@@ -69,25 +74,50 @@ class FormFilesTest {
         file.writeBytes(codec.encode(bitmap, app.formkit.core.imaging.OutputFormat.Png, 100))
     }
 
+    /** A picture with the fine detail a camera leaves everywhere, which is what gives a photo its size. */
+    private fun photo(): File = folder.newFile().also { file ->
+        val grain = Random(1)
+        val pixels = IntArray(900 * 1200) { i ->
+            val light = 120 + 60 * (i / 900) / 1200 + grain.nextInt(-14, 15)
+            Color.rgb(light + 20, light, light - 20)
+        }
+        file.writeBytes(codec.encode(Bitmap.createBitmap(pixels, 900, 1200, Bitmap.Config.ARGB_8888), app.formkit.core.imaging.OutputFormat.Jpeg, 95))
+    }
+
     @Test
     fun `a drawn signature meets every form's rules`() = runBlocking {
-        val drawing = Drawing(listOf(DrawnStroke(0.01f, listOf(0.1f, 0.6f, 0.3f, 0.2f, 0.4f, 0.7f, 0.6f, 0.3f, 0.9f, 0.5f))))
+        // Three lines of joined loops, the way UPSC wants them signed.
+        val drawing = Drawing(
+            listOf(0.2f, 0.5f, 0.8f).map { row ->
+                DrawnStroke(0.012f, (0..160).flatMap { i ->
+                    val t = i / 160f
+                    listOf(0.08f + 0.8f * t + 0.03f * sin(t * 90f), row + 0.1f * sin(t * 90f + 1.3f))
+                })
+            },
+        )
         val processor = SignatureProcessor(SourceImageDecoder(), codec, Dispatchers.Default)
         for (rules in ExamForm.entries.flatMap { it.files }.filter { it.kind == FileKind.Signature }) {
-            val target = (SignatureOptions.forForm(rules).validate() as OptionsValidation.Valid).target
-            val done = processor.exportDrawing(drawing, target, File(folder.root, "s.jpg")) as SignatureOutcome.Done
+            val target = (SignatureOptions.forForm(rules).validate() as OptionsValidation.Valid).target.allowing(rules)
+            val done = processor.exportDrawing(drawing, target, File(folder.root, "s.jpg")).let { it as? SignatureOutcome.Done ?: error("${rules.id}: $it") }
             check(rules.id, done.file)
         }
     }
 
     @Test
-    fun `a plain picture resized for each form meets its rules`() = runBlocking {
-        val source = stripes()
+    fun `a photo resized for each form meets its rules`() = runBlocking {
+        val source = photo()
         for (rules in ExamForm.entries.flatMap { it.files }.filter { it.kind != FileKind.Signature }) {
-            val target = (ResizeOptions.forForm(rules).validate() as OptionsValidation.Valid).target
-            val done = resizer.resize(source, target, File(folder.root, "r.jpg")) as ResizeOutcome.Done
+            val target = (ResizeOptions.forForm(rules).validate() as OptionsValidation.Valid).target.allowing(rules)
+            val done = resizer.resize(source, target, File(folder.root, "r.jpg")).let { it as? ResizeOutcome.Done ?: error("${rules.id}: $it") }
             check(rules.id, done.file)
         }
+    }
+
+    @Test
+    fun `a size that can't be reached honestly is said so, not made up`() = runBlocking {
+        val target = SizeTarget(maxBytes = 200_000, minBytes = 100_000, exactSize = PixelSize(200, 230))
+        val outcome = resizer.resize(stripes(), target, File(folder.root, "f.jpg"))
+        assertTrue("$outcome", outcome !is ResizeOutcome.Done)
     }
 
     @Test

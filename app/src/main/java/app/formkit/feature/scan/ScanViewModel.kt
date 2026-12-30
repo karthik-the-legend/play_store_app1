@@ -1,5 +1,7 @@
 package app.formkit.feature.scan
 
+import app.formkit.navigation.ToolRoute
+import app.formkit.core.forms.ExamForm
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -38,7 +40,10 @@ class ScanViewModel @Inject constructor(
     private val writer: ScanPdfWriter,
     private val decoder: SourceImageDecoder,
     private val codec: AndroidImageCodec,
-) : PdfToolViewModel<ScanSession>(savedStateHandle, ScanSession.serializer(), ScanSession(), deps) {
+) : PdfToolViewModel<ScanSession>(savedStateHandle, ScanSession.serializer(), ScanSession.forForm(savedStateHandle[ToolRoute.FORM_FILE]), deps) {
+
+    /** The certificates rule this PDF is for, when the user came from an exam. */
+    val documentsId: String? = ExamForm.documentsById(savedStateHandle[ToolRoute.FORM_FILE])?.id
 
     override val workspacePrefix = "scan"
 
@@ -226,6 +231,7 @@ class ScanViewModel @Inject constructor(
                 PDF_MIME,
                 size = null,
                 maxBytes = result.maxBytes,
+                formFile = documentsId,
             )
             updateSession { it.copy(result = it.result?.copy(saved = SavedFile(exported.uri.toString(), exported.displayName))) }
             send(PdfEvent.Saved(exported.displayName, count = 1, inDocuments = true))

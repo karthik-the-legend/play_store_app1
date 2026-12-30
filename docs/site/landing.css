@@ -1,0 +1,40 @@
+/* Pages about one job: the tool, then a readable page about it. */
+.crumbs ol{display:flex;flex-wrap:wrap;gap:0 9px;margin-bottom:6px;color:var(--muted);font-size:15px}
+.crumbs li{display:flex;align-items:center;gap:9px;min-height:32px}.crumbs li+li:before{content:"/";color:var(--edge)}
+.crumbs a{display:inline-flex;align-items:center;min-height:32px;color:var(--muted);text-underline-offset:4px}.crumbs a:hover{color:var(--link)}
+.working .heads h1{font-size:clamp(31px,4.2vw,54px);line-height:1.06;letter-spacing:-.035em;font-weight:800}
+.working .heads p{margin-top:8px;font-size:18px}
+.desk:not(:has(.tabs)) .bench{margin-top:20px}
+.desk{padding-bottom:40px}
+.after{max-width:860px;margin:0 auto;padding:clamp(36px,5vw,72px) max(4vw,20px) 72px;display:grid;gap:clamp(40px,5vw,64px)}
+.working .after{max-width:none;background:var(--page);border-top:1px solid var(--line)}.after>*{width:100%;max-width:820px;margin-inline:auto}
+.after h2{font-size:clamp(26px,2.9vw,38px);font-weight:800;letter-spacing:-.03em;margin-bottom:12px}
+.after p{max-width:42em;margin-top:12px;font-size:17px;line-height:1.62}
+.after h3{margin-bottom:8px}
+.dots{display:grid;gap:10px;margin-top:16px;max-width:42em}
+.dots li{position:relative;padding-left:26px;font-size:17px}.dots li:before{content:"";position:absolute;left:3px;top:.62em;width:8px;height:8px;border-radius:2px;background:var(--act)}
+ol.dots{counter-reset:d}ol.dots li{counter-increment:d;padding-left:34px}ol.dots li:before{content:counter(d);width:auto;height:auto;top:0;background:none;color:var(--link);font-weight:700}
+.scroll{margin-top:18px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:16px}
+caption{padding-bottom:8px;text-align:left;color:var(--muted);font-size:15px}
+th,td{padding:12px 16px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{color:var(--muted);font-size:15px;font-weight:600;border-bottom:2px solid var(--ink)}
+tbody th{color:var(--ink);font-weight:600}td{font-variant-numeric:tabular-nums}
+.after .fine{font-size:15px;margin-top:10px}
+.alert{padding:22px 24px;border-radius:18px;background:var(--eye-wash)}.alert h2{font-size:22px;letter-spacing:-.015em;margin-bottom:0}.alert p{color:var(--ink);margin-top:8px}
+.eyes3{display:grid;gap:26px;margin-top:20px}.eyes3 li{padding:8px 0;border-bottom:1px solid var(--line)}.eyes3 p{font-size:15px}.eyes3 em{display:block;color:var(--muted);font-size:14px}
+.sources li{padding:12px 0;border-bottom:1px solid var(--line);font-size:17px}.sources li a{font-weight:600}.sources li span{display:block;color:var(--muted);font-size:15px}
+.pairs{display:grid;gap:18px;margin-top:18px}.pairs img{border-radius:8px;box-shadow:0 0 0 1px #12132b26}.pairs figcaption{margin-top:8px;color:var(--muted);font-size:15px}
+.pairs .clear img{background:repeating-conic-gradient(#dcdde6 0 25%,#fff 0 50%) 0 0/20px 20px;mix-blend-mode:normal}
+.next{display:grid;border-top:1px solid var(--line)}.next li{border-bottom:1px solid var(--line)}
+.go{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;color:var(--ink);font:700 19px/1.3 var(--head);text-decoration:none}.go:hover{color:var(--link)}.go .i{color:var(--act);transition:translate var(--sp)}.go:hover .i{translate:5px 0}
+.check.body-only{padding:24px max(2.5vw,20px) 40px}.body-only .heads{margin-bottom:20px}.body-only .heads h1{max-width:none}
+.desk .frame{--fh:clamp(230px,100vh - 670px,480px)}
+@media(max-width:899px){.desk .frame{--fh:min(46vh,380px)}}
+@media(min-width:700px){.eyes3,.pairs{grid-template-columns:1fr 1fr;gap:36px}.next{grid-template-columns:1fr 1fr;column-gap:40px}}
+@media(max-width:560px){table{font-size:15px}th,td{padding-right:12px}}
+.after caption.hide{position:absolute}
+@media(min-width:900px){.check.body-only .bench{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:44px}}
+.after tbody th a{display:inline-block;padding:12px 24px 12px 0;margin:-12px 0}
+#panel-exam{flex-basis:100%;margin:-8px 0 0;color:var(--muted);font-size:15px}.answer:has(#panel-exam)>header{flex-wrap:wrap}
+@media(max-width:560px){.crumbs li:last-child{display:none}}

@@ -1,5 +1,6 @@
 package app.formkit.feature.pdf.common
 
+import app.formkit.core.storage.takeWhole
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -37,7 +38,7 @@ object PdfNames {
             .joinToString("")
             .trim()
             .trim('.')
-            .take(MAX_BASE_LENGTH)
+            .takeWhole(MAX_BASE_LENGTH)
             .trim()
         // Photo Picker and some file managers only expose numbers; those names mean nothing later.
         return if (cleaned.isEmpty() || cleaned.all { it.isDigit() }) FALLBACK else cleaned

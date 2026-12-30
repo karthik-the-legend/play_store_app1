@@ -1,5 +1,7 @@
 package app.formkit.feature.onboarding
 
+import androidx.annotation.DrawableRes
+import app.formkit.core.ui.components.Art
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -43,10 +45,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import app.formkit.R
-import app.formkit.core.ui.components.PhotoAndSignatureIllustration
 import app.formkit.core.ui.components.PrimaryButton
-import app.formkit.core.ui.components.PrivacyIllustration
-import app.formkit.core.ui.components.ResizeIllustration
 import app.formkit.core.ui.theme.FormKitTheme
 import app.formkit.core.ui.theme.Spacing
 import kotlinx.coroutines.launch
@@ -75,13 +74,13 @@ fun OnboardingScreen(
 private class OnboardingPage(
     val title: Int,
     val body: Int,
-    val illustration: @Composable () -> Unit,
+    @DrawableRes val art: Int,
 )
 
 private val pages = listOf(
-    OnboardingPage(R.string.onboarding_1_title, R.string.onboarding_1_body) { ResizeIllustration() },
-    OnboardingPage(R.string.onboarding_2_title, R.string.onboarding_2_body) { PhotoAndSignatureIllustration() },
-    OnboardingPage(R.string.onboarding_3_title, R.string.onboarding_3_body) { PrivacyIllustration() },
+    OnboardingPage(R.string.onboarding_1_title, R.string.onboarding_1_body, R.drawable.art_filesize),
+    OnboardingPage(R.string.onboarding_2_title, R.string.onboarding_2_body, R.drawable.art_folder),
+    OnboardingPage(R.string.onboarding_3_title, R.string.onboarding_3_body, R.drawable.art_shield),
 )
 
 @Composable
@@ -128,13 +127,13 @@ fun OnboardingContent(onFinish: () -> Unit, modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.Center,
             ) {
                 Box(
-                    modifier = Modifier.heightIn(min = 240.dp),
+                    modifier = Modifier.heightIn(min = 264.dp),
                     contentAlignment = Alignment.Center,
-                ) { page.illustration() }
+                ) { Art(page.art, 264.dp) }
                 Spacer(Modifier.height(Spacing.xLarge))
                 Text(
                     text = stringResource(page.title),
-                    style = MaterialTheme.typography.displaySmall,
+                    style = MaterialTheme.typography.displayLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .widthIn(max = 480.dp)

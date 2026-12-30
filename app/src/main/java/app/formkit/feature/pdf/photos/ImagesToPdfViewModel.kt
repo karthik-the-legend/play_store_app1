@@ -1,5 +1,7 @@
 package app.formkit.feature.pdf.photos
 
+import app.formkit.core.forms.ExamForm
+import app.formkit.navigation.ToolRoute
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -60,7 +62,14 @@ class ImagesToPdfViewModel @Inject constructor(
     private val codec: AndroidImageCodec,
 ) : PdfToolViewModel<ImagesToPdfSession>(savedStateHandle, ImagesToPdfSession.serializer(), ImagesToPdfSession(), deps) {
 
+    /** The certificates rule this PDF is for, when the user came from an exam. */
+    val documentsId: String? = ExamForm.documentsById(savedStateHandle[ToolRoute.FORM_FILE])?.id
+
     override val workspacePrefix = "images-pdf"
+
+    init {
+        if (session.value.images.isEmpty()) savedStateHandle.remove<String>(ToolRoute.SOURCE)?.let { addImages(listOf(Uri.parse(it))) }
+    }
 
     override fun pdfsIn(state: ImagesToPdfSession): List<PickedPdf> = emptyList()
 
@@ -142,7 +151,7 @@ class ImagesToPdfViewModel @Inject constructor(
         val result = session.value.result ?: return
         if (result.saved != null) return
         runSave {
-            val exported = deps.exports.saveDocument(File(result.path), imagesPdfFileName(result.pageCount), PDF_MIME, size = null)
+            val exported = deps.exports.saveDocument(File(result.path), imagesPdfFileName(result.pageCount), PDF_MIME, size = null, formFile = documentsId)
             updateSession { it.copy(result = it.result?.copy(saved = SavedFile(exported.uri.toString(), exported.displayName))) }
             send(PdfEvent.Saved(exported.displayName, count = 1, inDocuments = true))
         }

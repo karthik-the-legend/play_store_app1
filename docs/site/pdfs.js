@@ -41,23 +41,66 @@ export async function merge(pdfs, step = () => {}) {
   for (const [i, pdf] of pdfs.entries()) {
     step(i / pdfs.length);
     const doc = await load(pdf);
-    for (const p of await out.copyPages(doc, doc.getPageIndices())) out.addPage(p);
+    await copy(out, doc, doc.getPageIndices());
   }
   return finish(out);
 }
 
-export async function keep(pdf, pages) {
+/**
+ * Copies `pages` of `doc` to the end of `out`. Links and form fields point at other pages, and copying follows what
+ * they point at. Pages left behind are blanked out first, or they would travel along inside the new file. Pages that
+ * do come along would be copied a second time, so what points at that second copy is pointed at the page itself.
+ */
+async function copy(out, doc, pages) {
+  const {PDFArray, PDFDict, PDFName, PDFNull, PDFNumber} = await lib(), mark = PDFName.of('FormKitPage'), all = doc.getPages();
+  const left = all.filter((_, i) => !pages.includes(i));
+  for (const p of left) doc.context.assign(p.ref, PDFNull);
+  for (const n of pages) all[n].node.set(mark, PDFNumber.of(n));
+  const made = await out.copyPages(doc, pages), home = new Map(pages.map((n, i) => [n, made[i].ref])), spare = new Map();
+  for (const p of made) out.addPage(p);
+  for (const p of left) doc.context.assign(p.ref, p.node);
+  for (const n of pages) all[n].node.delete(mark);
+  for (const [ref, o] of out.context.enumerateIndirectObjects()) {
+    const n = o instanceof PDFDict && o.get(mark)?.asNumber();
+    if (typeof n !== 'number') continue;
+    if (ref === home.get(n)) o.delete(mark); else spare.set(ref, home.get(n));
+  }
+  if (!spare.size) return;
+  for (const ref of spare.keys()) out.context.delete(ref);
+  const point = o => {
+    if (o?.dict instanceof PDFDict) o = o.dict;
+    const each = o instanceof PDFDict ? o.entries() : o instanceof PDFArray ? o.asArray().entries() : [];
+    for (const [k, v] of [...each]) spare.has(v) ? o.set(k, spare.get(v)) : point(v);
+  };
+  for (const [, o] of out.context.enumerateIndirectObjects()) point(o);
+}
+async function pick(doc, pages) {
   const {PDFDocument} = await lib(), out = await PDFDocument.create();
-  for (const p of await out.copyPages(await load(pdf), pages)) out.addPage(p);
+  await copy(out, doc, pages);
+  return finish(out);
+}
+export const keep = async (pdf, pages) => pick(await load(pdf), pages);
+/** Puts every page on A4, the way round it already is, whole and centred. Text stays text. */
+export async function onA4(pdf) {
+  const {PDFDocument} = await lib(), out = await PDFDocument.create(), pages = (await load(pdf)).getPages();
+  for (const [i, page] of pages.entries()) {
+    const [sw, sh] = await pdf.sizeOf(i), to = sw > sh ? [A4[1], A4[0]] : A4, sheet = out.addPage(to);
+    // A page with a turn noted in it is drawn first: an embedded copy would lose the turn.
+    if (page.getRotation().angle % 360) {
+      const c = await pdf.draw(i, 2000), image = await out.embedJpg(await (await toBlob(c, TYPES.jpg, .9)).arrayBuffer()), k = Math.min(to[0] / c.width, to[1] / c.height);
+      sheet.drawImage(image, {x: (to[0] - c.width * k) / 2, y: (to[1] - c.height * k) / 2, width: c.width * k, height: c.height * k});
+      continue;
+    }
+    const copy = await out.embedPage(page), k = Math.min(to[0] / copy.width, to[1] / copy.height);
+    sheet.drawPage(copy, {x: (to[0] - copy.width * k) / 2, y: (to[1] - copy.height * k) / 2, xScale: k, yScale: k});
+  }
   return finish(out);
 }
 export async function each(pdf, pages, step = () => {}) {
-  const {PDFDocument} = await lib(), doc = await load(pdf), files = [];
+  const doc = await load(pdf), files = [];
   for (const [i, n] of pages.entries()) {
     step(i / pages.length);
-    const out = await PDFDocument.create();
-    out.addPage((await out.copyPages(doc, [n]))[0]);
-    files.push({n, blob: await finish(out)});
+    files.push({n, blob: await pick(doc, [n])});
   }
   return files;
 }
@@ -81,7 +124,7 @@ export async function fromPictures(pictures, {paper = 'a4', gap = 24, max = Infi
       step((max < Infinity ? 1 / 3 : 0) + i / pictures.length * (max < Infinity ? 2 / 3 : 1));
       const s = Math.min(1, edge / Math.max(p.w, p.h)), budget = max < Infinity ? room * probe[i] / all : Infinity;
       if (budget < 1500) throw new Notice(t('That limit is too small for {n} pages. Try a higher limit or fewer pages.', {n: pictures.length}));
-      const {blob} = await fit(p.draw, Math.round(p.w * s), Math.round(p.h * s), {max: budget, exact: false});
+      const {blob} = await fit(p.draw, Math.round(p.w * s), Math.round(p.h * s), {max: budget, exact: false, pick: pictures.length <= 6});
       const image = await out.embedJpg(await blob.arrayBuffer());
       const turn = p.w > p.h, [pw, ph] = p.points || (paper === 'a4' ? turn ? [A4[1], A4[0]] : A4 : [p.w * 72 / 150 + 2 * gap, p.h * 72 / 150 + 2 * gap]);
       const m = p.points ? 0 : gap, k = Math.min((pw - 2 * m) / p.w, (ph - 2 * m) / p.h), page = out.addPage([pw, ph]);
@@ -97,32 +140,46 @@ export async function fromPictures(pictures, {paper = 'a4', gap = 24, max = Infi
 export async function compress(pdf, max, step = () => {}) {
   if (pdf.size <= max) return {blob: new Blob([pdf.bytes], {type: 'application/pdf'}), way: 'same'};
   const {PDFName, PDFNumber, PDFRawStream} = await lib(), name = PDFName.of;
+  /** The same PDF with its photos at most `edge` pixels long, saved at quality `q`. */
+  const lighter = async (edge, q) => {
+    const doc = await load(pdf);
+    let photos = 0;
+    for (const [ref, o] of doc.context.enumerateIndirectObjects()) {
+      if (!(o instanceof PDFRawStream) || o.dict.get(name('Subtype')) !== name('Image')) continue;
+      const filter = o.dict.lookup(name('Filter')), space = o.dict.lookup(name('ColorSpace')), only = filter === name('DCTDecode') || (filter?.size?.() === 1 && filter.lookup(0) === name('DCTDecode'));
+      if (!only || o.dict.has(name('Decode')) || o.dict.get(name('ImageMask'))?.toString() === 'true' || o.dict.lookup(name('Mask'))?.size) continue;
+      const plain = space === name('DeviceRGB') || space === name('DeviceGray') || (space?.lookup?.(0) === name('ICCBased') && [1, 3].includes(space.lookup(1).dict.lookup(name('N'))?.asNumber()));
+      if (!plain) continue;
+      let picture;
+      try { picture = await createImageBitmap(new Blob([o.contents], {type: TYPES.jpg}), {imageOrientation: 'none'}).catch(() => createImageBitmap(new Blob([o.contents], {type: TYPES.jpg}))); } catch { continue; }
+      const s = Math.min(1, edge / Math.max(picture.width, picture.height)), c = canvas(picture.width * s, picture.height * s), g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high'; g.drawImage(picture, 0, 0, c.width, c.height); picture.close();
+      const small = await toBlob(c, TYPES.jpg, q);
+      if (small.size >= o.contents.length) continue;
+      const dict = o.dict.clone(doc.context);
+      dict.set(name('Width'), PDFNumber.of(c.width)); dict.set(name('Height'), PDFNumber.of(c.height));
+      dict.set(name('ColorSpace'), name('DeviceRGB')); dict.set(name('BitsPerComponent'), PDFNumber.of(8)); dict.set(name('Filter'), name('DCTDecode')); dict.delete(name('DecodeParms'));
+      doc.context.assign(ref, PDFRawStream.of(dict, new Uint8Array(await small.arrayBuffer())));
+      photos++;
+    }
+    return {blob: await finish(doc), photos};
+  };
   let best = null, locked = null;
   try {
-    for (const [i, [edge, q]] of [[2000, .8], [1600, .7], [1200, .6], [900, .5]].entries()) {
+    const STEPS = [[2000, .8], [1600, .7], [1200, .6], [900, .5]];
+    for (const [i, now] of STEPS.entries()) {
       step(i / 8);
-      const doc = await load(pdf);
-      let photos = 0;
-      for (const [ref, o] of doc.context.enumerateIndirectObjects()) {
-        if (!(o instanceof PDFRawStream) || o.dict.get(name('Subtype')) !== name('Image')) continue;
-        const filter = o.dict.lookup(name('Filter')), space = o.dict.lookup(name('ColorSpace')), only = filter === name('DCTDecode') || (filter?.size?.() === 1 && filter.lookup(0) === name('DCTDecode'));
-        if (!only || o.dict.has(name('Decode')) || o.dict.get(name('ImageMask'))?.toString() === 'true') continue;
-        const plain = space === name('DeviceRGB') || space === name('DeviceGray') || (space?.lookup?.(0) === name('ICCBased') && [1, 3].includes(space.lookup(1).dict.lookup(name('N'))?.asNumber()));
-        if (!plain) continue;
-        let picture;
-        try { picture = await createImageBitmap(new Blob([o.contents], {type: TYPES.jpg}), {imageOrientation: 'none'}).catch(() => createImageBitmap(new Blob([o.contents], {type: TYPES.jpg}))); } catch { continue; }
-        const s = Math.min(1, edge / Math.max(picture.width, picture.height)), c = canvas(picture.width * s, picture.height * s), g = c.getContext('2d');
-        g.imageSmoothingQuality = 'high'; g.drawImage(picture, 0, 0, c.width, c.height); picture.close();
-        const small = await toBlob(c, TYPES.jpg, q);
-        if (small.size >= o.contents.length) continue;
-        const dict = o.dict.clone(doc.context);
-        dict.set(name('Width'), PDFNumber.of(c.width)); dict.set(name('Height'), PDFNumber.of(c.height));
-        dict.set(name('ColorSpace'), name('DeviceRGB')); dict.set(name('BitsPerComponent'), PDFNumber.of(8)); dict.set(name('Filter'), name('DCTDecode')); dict.delete(name('DecodeParms'));
-        doc.context.assign(ref, PDFRawStream.of(dict, new Uint8Array(await small.arrayBuffer())));
-        photos++;
+      const {blob, photos} = await lighter(...now);
+      if (blob.size <= max) {
+        best = blob;
+        // The step before was too heavy and this one may be lighter than it needs to be, so the space between is tried too.
+        for (let k = 0, low = now, high = STEPS[i - 1]; high && k < 3 && best.size < max * .88; k++) {
+          step((i + (k + 1) / 4) / 8);
+          const mid = [Math.round((low[0] + high[0]) / 2), (low[1] + high[1]) / 2], next = (await lighter(...mid)).blob;
+          if (next.size <= max) { if (next.size > best.size) best = next; low = mid; } else high = mid;
+        }
+        break;
       }
-      const blob = await finish(doc);
-      if (blob.size <= max) { best = blob; break; }
       if (!photos) break;
     }
   } catch (e) { if (!(e instanceof Notice)) console.error(e); locked = e; }

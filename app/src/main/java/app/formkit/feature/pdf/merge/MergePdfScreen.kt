@@ -1,5 +1,6 @@
 package app.formkit.feature.pdf.merge
 
+import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -71,7 +72,7 @@ fun MergePdfRoute(
             heading = stringResource(R.string.merge_heading),
             body = stringResource(R.string.merge_body),
             pickLabel = stringResource(R.string.merge_pick),
-            icon = R.drawable.ic_tool_merge_pdf,
+            art = R.drawable.art_merge,
             isLoading = activity.isImporting,
             snackbarHostState = snackbarHostState,
             onBack = onBack,
@@ -113,6 +114,7 @@ fun MergePdfRoute(
         onDismissPassword = viewModel::dismissPassword,
         onCancelWork = viewModel::cancelWork,
         onDismissProblem = viewModel::dismissProblem,
+        art = R.drawable.art_merge,
     )
 }
 
@@ -218,6 +220,7 @@ private fun MergeResultScreen(
 ) {
     PdfResultLayout(
         resultKey = result.path,
+        made = File(result.path),
         title = stringResource(R.string.merge_result_title),
         sizeHeadline = formatSize(result.sizeBytes),
         details = stringResource(

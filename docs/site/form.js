@@ -1,5 +1,6 @@
 // The settings fields the workspaces share, and opening a workspace from the exam check with its rule filled in.
-import {$, count, el, icon, json, lang, local, Notice, size, t} from './ui.js';
+import {$, count, el, handBack, icon, json, Notice, size, t} from './ui.js';
+export {handedOver} from './ui.js';
 
 export const number = id => { const v = $(id)?.value.trim(); return v ? Number(v.replace(/[^\d.]/g, '')) || 0 : 0; };
 /** A KB field as bytes. Limits use 1,000 and minimums 1,024, so a file suits sites that count either way. */
@@ -18,6 +19,15 @@ export function wire(change) {
   $('panel').addEventListener('input', e => change(e.target.id || e.target.name));
   $('panel').addEventListener('submit', e => e.preventDefault());
 }
+const fields = () => [...$('panel').querySelectorAll('input,select')].filter(n => n.type !== 'file');
+/** "Reset settings" goes back to how the page opened. "Start another" is offered once a file is saved. */
+export function afterwards({reset, fresh}) {
+  $('defaults').onclick = () => { $('panel').reset(); for (const n of fields()) if (n.type === 'text') n.dispatchEvent(new Event('formkit')); reset(); };
+  $('save').addEventListener('click', () => { $('another').hidden = false; });
+  $('another').onclick = () => { $('another').hidden = true; fresh(); wrong(); outcome(null); $('stage').scrollIntoView({block: 'nearest'}); $('choose')?.focus({preventScroll: true}); };
+}
+/** What a page about one job starts with, such as {"kb": 20}. */
+export const preset = JSON.parse(document.querySelector('.desk')?.dataset.set || '{}');
 export const put = (id, value) => { $(id).value = value ?? ''; $(id).dispatchEvent(new Event('formkit')); };
 export const wrong = e => { if (e && !(e instanceof Notice)) console.error(e); $('wrong').textContent = !e ? '' : e instanceof Notice ? e.message : t('Something went wrong with this file. Try another one.'); };
 
@@ -25,6 +35,7 @@ export const wrong = e => { if (e && !(e instanceof Notice)) console.error(e); $
 /** [from] is the size before. The number counts down from it once, then from whatever was last on screen. */
 let was = {};
 export function outcome(blob, dims, max, min, from = 0) {
+  $('another').hidden = true;
   if (!blob) { $('outcome').replaceChildren(); $('save').disabled = true; return; }
   const ok = max < Infinity ? t('Under your {n} KB limit', {n: max / 1000}) : t('Ready');
   const start = was.from === from ? was.now : from;
@@ -38,20 +49,16 @@ export async function ruleFor() {
   const want = new URLSearchParams(location.search).get('for');
   if (!want) return null;
   const [id, file] = want.split('/');
-  const [rules, words] = await Promise.all([json('rules.json'), json(lang + '.json')]);
+  const [rules, words] = await Promise.all([json('rules.json'), json('en.json')]);
   const exam = rules.exams.find(e => e.id === id), rule = exam && rules.files[exam.files].find(f => f.id === file);
   if (!rule) return null;
+  if (rule.kb[0]) document.querySelector('[data-more]')?.setAttribute('open', '');
   $('rule').hidden = false;
-  $('rule').append(icon('file-check'), el('p', {}, el('b', {}, t('Set for {exam}: {file}', {exam: exam.name, file: words.files[file]})), ' ', el('a', {href: exam.notice.url, target: '_blank', rel: 'noopener'}, exam.notice.title)), el('a', {href: local(`exams.html#${want}`)}, t('Check the finished file')));
+  $('rule').append(icon('file-check'), el('p', {}, el('b', {}, t('Set for {exam}: {file}', {exam: exam.name, file: words.titles[rule.title] || words.files[file]})), ' ', el('a', {href: exam.notice.url, target: '_blank', rel: 'noopener'}, exam.notice.title)), el('a', {href: `exams.html#${want}`}, t('Check the finished file')));
+  handBack(want);
   // The exam page opened this tab and hands over the file directly, so nothing is stored or uploaded.
   return {...rule, max: rule.kb[1] - (rule.below ? 1 : 0), min: rule.kb[0]};
 }
-export function handedOver(take) {
-  if (!window.opener) return;
-  addEventListener('message', e => { if (e.origin === location.origin && e.data?.formkit instanceof File) take([e.data.formkit]); });
-  try { window.opener.postMessage('formkit-ready', location.origin); } catch { /* opened from another site */ }
-}
-
 /** Four corners to drag over a picture, by hand or with the arrow keys. rect keeps them square. */
 export function corners(box, picture, points, {rect, change}) {
   const names = [t('Top left corner'), t('Top right corner'), t('Bottom right corner'), t('Bottom left corner')];

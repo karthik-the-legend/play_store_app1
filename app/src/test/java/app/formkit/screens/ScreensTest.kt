@@ -49,12 +49,24 @@ import app.formkit.feature.passport.PassportUiState
 import app.formkit.feature.passport.PhotoLabel
 import app.formkit.feature.resize.ResizeResult
 import app.formkit.feature.resize.ResizeResultScreen
+import app.formkit.core.ui.components.CheckYourself
 import app.formkit.core.ui.components.FormChecklistCard
 import app.formkit.core.ui.components.FormPresetNote
 import app.formkit.core.ui.components.SegmentedChoice
 import app.formkit.core.ui.theme.FormKitTheme
 import app.formkit.feature.forms.FormScreen
-import app.formkit.feature.forms.PickedCheck
+import app.formkit.core.forms.FileFacts
+import app.formkit.core.forms.FileType
+import app.formkit.core.forms.PickedCheck
+import app.formkit.feature.check.CheckScreen
+import app.formkit.feature.check.CheckState
+import app.formkit.feature.exams.ExamsScreen
+import app.formkit.feature.tools.ToolsScreen
+import app.formkit.navigation.FormKitTabBar
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import org.junit.Assert.assertEquals
 import app.formkit.feature.home.HomeScreen
 import app.formkit.feature.onboarding.OnboardingContent
 import app.formkit.feature.resize.ResizeEditorScreen
@@ -72,6 +84,13 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import app.formkit.core.forms.ExamNotice
+import app.formkit.core.forms.Look
+import app.formkit.feature.forms.DocumentState
+import app.formkit.feature.forms.FormActions
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollTo
 
 /**
  * Draws the main screens to build/screens/<name>.png. It fails if a screen crashes; whether it looks
@@ -97,7 +116,7 @@ class ScreensTest {
     }
 
     @Composable
-    private fun Home() = HomeScreen(onToolClick = {}, onRecentFilesClick = {}, onSettingsClick = {})
+    private fun Home() = HomeScreen(onToolClick = {})
 
     @Test fun home() = draw("home") { Home() }
 
@@ -110,22 +129,94 @@ class ScreensTest {
         draw("home_large_text") { Home() }
     }
 
+    @Test fun exams() = draw("exams") { ExamsScreen(setOf("ibps/photo"), {}, {}, {}) }
+
+    @Test fun tools() = draw("tools") { ToolsScreen {} }
+
+    @Test fun tabs() = draw("tabs") { Surface { FormKitTabBar(1) {} } }
+
+    @Test
+    fun searchFindsLimitsExamsAndTools() {
+        var limit = 0
+        var opened: Any? = null
+        compose.setContent { FormKitTheme { HomeScreen(onToolClick = { opened = it }, onFormClick = { opened = it }, onLimitClick = { limit = it }) } }
+        val app = RuntimeEnvironment.getApplication()
+        fun search(text: String, result: String) {
+            val box = compose.onNode(androidx.compose.ui.test.hasSetTextAction())
+            box.performSemanticsAction(SemanticsActions.SetText) { it(androidx.compose.ui.text.AnnotatedString("")) }
+            box.performTextInput(text)
+            compose.onNodeWithText(result).performClick()
+        }
+        search("20 KB", app.getString(R.string.home_search_limit, 20))
+        assertEquals(20, limit)
+        search("neet", app.getString(ExamForm.Neet.title))
+        assertEquals(ExamForm.Neet, opened)
+        search("join pdf", app.getString(Tool.MergePdf.title))
+        assertEquals(Tool.MergePdf, opened)
+    }
+
+    /** The picked file and its exact rule have to reach the tool, so nobody picks the file again. */
+    @Test
+    fun fixingHandsOverTheFileAndTheRule() {
+        val passed = mutableListOf<Any>()
+        val state = CheckState(ExamForm.Ibps, "ibps/photo", PickedCheck.Read(FileFacts(90_000, FileType.Jpeg, PixelSize(200, 230)), "content://picked/1"))
+        compose.setContent { FormKitTheme { CheckScreen(state, {}, {}, {}, {}, { tool, rule, source -> passed.addAll(listOf(tool, rule, source)) }) } }
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.check_fix)).performClick()
+        assertEquals(listOf<Any>(Tool.ResizeKb, "ibps/photo", "content://picked/1"), passed)
+    }
+
     @Test fun onboarding() = draw("onboarding") { OnboardingContent(onFinish = {}) }
 
-    private val checks = mapOf(
-        "ibps/photo" to PickedCheck.Read(20_300, PixelSize(640, 480), isJpeg = false),
-        "ibps/signature" to PickedCheck.Read(10_240, PixelSize(140, 60), isJpeg = true),
+    private fun screen(form: ExamForm, vararg known: DocumentState) {
+        val documents = (form.files.map { it.id } + form.documents.map { it.id }).map { id -> known.firstOrNull { it.id == id } ?: DocumentState(id) } + known.filter { '#' in it.id }
+        shown = { FormScreen(form, ExamNotice.of(form).first(), documents) }
+    }
+    private var shown: @Composable () -> Unit = {}
+    private fun drawForm(name: String, form: ExamForm, vararg known: DocumentState, dark: Boolean = false) {
+        screen(form, *known)
+        draw(name, dark) { shown() }
+    }
+
+    private fun read(bytes: Long, type: FileType, size: PixelSize? = null, a4: Boolean? = null) = PickedCheck.Read(FileFacts(bytes, type, size, a4 = a4), "content://picked/1")
+
+    private val known = arrayOf(
+        DocumentState("ibps/photo", "content://picked/1", read(20_300, FileType.Png, PixelSize(640, 480))),
+        DocumentState("ibps/signature", "content://picked/2", read(10_240, FileType.Jpeg, PixelSize(140, 60)), saved = true, ticks = setOf(Look.BlackInkWhitePaper, Look.NotCapitals, Look.Clear)),
+        DocumentState("ibps/thumb", "content://picked/3", read(30_000, FileType.Jpeg, PixelSize(240, 240)), saved = true),
+        DocumentState("ibps/declaration", "content://picked/4", PickedCheck.Reading),
+        DocumentState("ibps/documents", "content://picked/5", read(90_000, FileType.Pdf, a4 = false)),
     )
 
-    @Test fun formIbps() = draw("form_ibps") { FormScreen(ExamForm.Ibps, emptyMap(), emptyMap(), {}, { _, _ -> }, {}) }
+    @Test fun formIbps() = drawForm("form_ibps", ExamForm.Ibps)
 
-    @Test fun formChecked() = draw("form_checked") { FormScreen(ExamForm.Ibps, emptyMap(), checks, {}, { _, _ -> }, {}) }
+    @Test fun formChecked() {
+        drawForm("form_checked", ExamForm.Ibps, *known)
+        val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithText(app.getString(R.string.form_prepared, 2, 5)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.form_reviewed, 1, 2)).assertExists()
+        // Each status is on the screen in words. "Pending" isn't: nothing here is untouched.
+        for (status in listOf(R.string.status_saved, R.string.status_review, R.string.status_checking, R.string.status_live)) {
+            compose.onNodeWithText(app.getString(status)).assertExists()
+        }
+        compose.onAllNodesWithText(app.getString(R.string.status_fix)).assertCountEquals(2)
+    }
 
-    @Test fun formUpscDark() = draw("form_upsc_dark", dark = true) { FormScreen(ExamForm.Upsc, emptyMap(), emptyMap(), {}, { _, _ -> }, {}) }
+    @Test
+    fun reviewIsTickedByThePerson() {
+        val ticked = mutableListOf<Look>()
+        val thumb = known[2]
+        compose.setContent { FormKitTheme { FormScreen(ExamForm.Ibps, ExamNotice.all.first(), listOf(thumb), FormActions(onLook = { _, look, on -> if (on) ticked += look })) } }
+        val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithText(app.getString(R.string.form_file_thumb)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(R.string.look_left_thumb)).performScrollTo().performClick()
+        assertEquals(listOf(Look.LeftThumb), ticked)
+    }
 
-    @Test fun formNeet() = draw("form_neet") { FormScreen(ExamForm.Neet, emptyMap(), emptyMap(), {}, { _, _ -> }, {}) }
+    @Test fun formUpscDark() = drawForm("form_upsc_dark", ExamForm.Upsc, dark = true)
 
-    @Test fun formRailway() = draw("form_railway") { FormScreen(ExamForm.Railway, emptyMap(), emptyMap(), {}, { _, _ -> }, {}) }
+    @Test fun formNeet() = drawForm("form_neet", ExamForm.Neet)
+
+    @Test fun formRailway() = drawForm("form_railway", ExamForm.Railway)
 
     /** A stand-in for a photo of a person, on [background] or cut out. */
     private fun person(width: Int, height: Int, background: Int): Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
@@ -163,7 +254,7 @@ class ScreensTest {
         draw("passport_editor") {
             PassportEditorScreen(
                 PassportUiState(session, options.validate(), frame, person(600, 690, Color.TRANSPARENT)),
-                SnackbarHostState(), {}, {}, {}, {}, {}, { _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, {},
+                SnackbarHostState(), {}, {}, {}, {}, {}, { _, _, _ -> }, { _, _ -> }, {}, {}, {}, {}, {}, {},
             )
         }
     }
@@ -174,13 +265,21 @@ class ScreensTest {
     fun resizeResult() {
         val before = save(person(600, 1000, 0xFFBFD0DA.toInt()), "before.jpg")
         val after = save(person(200, 230, 0xFFBFD0DA.toInt()), "after.jpg")
-        val result = ResizeResult(after.path, 20_480, 200, 230, 100, OutputFormat.Jpeg, 50_000, cropped = true, padded = true)
+        val result = ResizeResult(after.path, 20_480, 200, 230, 100, OutputFormat.Jpeg, 50_000, cropped = true, enlarged = true)
         draw("resize_result") {
             ResizeResultScreen(
                 SourceImage(before.path, "IMG_2031.jpg", 3_400_000, 3000, 5000), result, ExamForm.fileById("ibps/photo"),
                 false, SnackbarHostState(), {}, {}, {}, {},
             )
         }
+    }
+
+    /** A finished photo must not turn what the notice only recommends into a demand. */
+    @Test
+    fun adviceIsNotShownAsARule() {
+        compose.setContent { FormKitTheme { CheckYourself("ibps/photo") } }
+        compose.onNodeWithText("A white background (recommended)").assertExists()
+        compose.onNodeWithText("Light background").assertExists()
     }
 
     /** The tapped card should be partway to filling the screen, then back again: see card_*.png. */
@@ -196,7 +295,7 @@ class ScreensTest {
                         AnimatedContent(open.value, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) }, label = "screens") { tool ->
                             CompositionLocalProvider(LocalScreen provides this) {
                                 if (tool == null) {
-                                    HomeScreen(onToolClick = { open.value = it }, onRecentFilesClick = {}, onSettingsClick = {})
+                                    HomeScreen(onToolClick = { open.value = it })
                                 } else {
                                     Box(Modifier.growsInto(toolCardKey(tool), MaterialTheme.shapes.medium, isScreen = true).fillMaxSize()) {
                                         ResizeEditorScreen(ResizeUiState(ResizeSession(), ResizeOptions().validate()), null, SnackbarHostState(), { open.value = null }, {}, {}, {})
@@ -264,8 +363,8 @@ class ScreensTest {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
                 FormPresetNote(ExamForm.fileById("sbi/signature"))
-                FormChecklistCard(ExamForm.fileById("sbi/signature"), 10_240, PixelSize(140, 60), isJpeg = true, padded = true)
-                FormChecklistCard(ExamForm.fileById("upsc/photo"), 210_000, PixelSize(1200, 900), isJpeg = false, padded = false)
+                FormChecklistCard("sbi/signature", FileFacts(10_240, FileType.Jpeg, PixelSize(280, 120)), File("a.jpg"), enlarged = true)
+                FormChecklistCard("upsc/photo", FileFacts(210_000, FileType.Png, PixelSize(1200, 900)), File("b.png"))
             }
         }
     }

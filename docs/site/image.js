@@ -1,10 +1,12 @@
 // Opening, resizing and saving pictures. The size search follows the app's SizeTargeter.
 import {inspect} from './check.js';
-import {Notice, t} from './ui.js';
+import {known, luma, resample, sharpen, ssim} from './pixels.js';
+import {Notice, pause, size, t} from './ui.js';
 
 export const TYPES = {jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp'};
 export const canvas = (w, h) => Object.assign(document.createElement('canvas'), {width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h))});
-const CAP_EDGE = 4096, CAP_PIXELS = 12e6;
+// 16.7 million pixels is the most an iPhone lets a page hold in one picture. Every phone photo up to 16 MP stays whole.
+const CAP_EDGE = 8192, CAP_PIXELS = 16.7e6;
 
 /** The picture upright, on a canvas small enough for a phone. w and h are the file's own size. */
 export async function open(file, cap = CAP_EDGE) {
@@ -25,7 +27,7 @@ export async function open(file, cap = CAP_EDGE) {
   return {canvas: c, w, h, size: file.size, name: file.name || 'photo', type: info.type};
 }
 
-/** Draws part of a picture into all of `to`, halving first so a big reduction stays sharp. */
+/** Draws part of a picture into all of `to`, halving first so a big reduction stays sharp. Quick, so it's for previews. */
 export function scaled(from, sx, sy, sw, sh, to) {
   const w = to.width, h = to.height;
   let src = from;
@@ -44,17 +46,68 @@ export function scaled(from, sx, sy, sw, sh, to) {
 export const toBlob = (c, type, q) => new Promise((ok, no) => c.toBlob(b => b && b.type === type ? ok(b) : no(new Notice(t('This browser can’t save that format. Choose JPG.'))), type, q));
 
 /**
+ * The same, for a file that will be saved: halved while it's at least twice too big, then one Lanczos step, which keeps
+ * hair, eyelashes and pen strokes the browser's own scaling smears. A photo that shrank also gets a light sharpening.
+ */
+export function finest(from, sx, sy, sw, sh, to, photo = false) {
+  const w = to.width, h = to.height, shrank = sw / w >= 1.25;
+  let src = from, x = Math.min(from.width - 1, Math.max(0, Math.round(sx))), y = Math.min(from.height - 1, Math.max(0, Math.round(sy)));
+  let W = Math.max(1, Math.min(from.width, Math.round(sx + sw)) - x), H = Math.max(1, Math.min(from.height, Math.round(sy + sh)) - y);
+  while (W >= w * 2 && H >= h * 2) {
+    const half = canvas(Math.floor(W / 2), Math.floor(H / 2)), g = half.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(src, x, y, W, H, 0, 0, half.width, half.height);
+    [src, x, y, W, H] = [half, 0, 0, half.width, half.height];
+  }
+  const g = to.getContext('2d');
+  if (W === w && H === h && !(photo && shrank)) { g.drawImage(src, x, y, W, H, 0, 0, w, h); return to; }
+  const from8 = src.getContext('2d').getImageData(x, y, W, H).data, done = W === w && H === h ? from8 : resample(from8, W, H, w, h);
+  if (photo && shrank) sharpen(done, w, h);
+  const sheet = canvas(w, h);
+  sheet.getContext('2d').putImageData(new ImageData(done, w, h), 0, 0);
+  g.drawImage(sheet, 0, 0);  // Drawn, not put, so a see-through picture keeps the white it's placed on.
+  return to;
+}
+
+const GROWTH = 1.12;
+/**
  * The best-looking file at or under `max` bytes and at or over `min`. draw(w, h) gives a canvas.
  * `exact` keeps the pixels; otherwise a tight limit shrinks the picture rather than wreck its quality.
+ * When even the best quality is under `min`, the picture is made larger in the same shape, as far as `growTo`
+ * ([w, h], or null for "not at all"). Nothing is ever added to a file just to make it heavier.
+ * With `pick`, a shrunk picture is also tried larger at lower quality, and the one that looks most like the original wins.
  */
-export async function fit(draw, w, h, {format = 'jpg', max = Infinity, min = 0, exact = true, stop = () => false} = {}) {
+export async function fit(draw, w, h, options = {}) {
+  const {format = 'jpg', max = Infinity, min = 0, growTo = null, stop = () => false} = options;
+  let out = await attempt(draw, w, h, options);
+  if (!out) return null;
+  if (options.pick && format === 'jpg' && !options.exact && out.w < w) out = await clearest(draw, w, h, out, max, stop);
+  const first = out, largest = growTo ? Math.min(growTo[0] / w, growTo[1] / h) : 1;
+  for (let scale = 1; out && out.blob.size < min && scale < largest;) {
+    scale = Math.min(scale * GROWTH, largest);
+    const bigger = await attempt(draw, Math.round(w * scale), Math.round(h * scale), {...options, exact: true}).catch(e => { if (e instanceof Notice) return first; throw e; });
+    if (!bigger || bigger === first) { out = bigger; break; }
+    out = {...bigger, enlarged: true};
+  }
+  if (!out || stop()) return null;
+  if (out.blob.size < min) throw new Notice(format === 'png'
+    ? t('Choose JPG to reach a smallest size.')
+    : first.q < .95
+    ? t('No JPG quality lands between those two sizes at {size} px. Set the smallest and largest size a little further apart.', {size: `${first.w}×${first.h}`})
+    : t('At {size} px the best quality comes to {best}, under your smallest size of {n} KB. Enter more pixels, or use a photo with more detail.', {size: `${first.w}×${first.h}`, best: size(first.blob.size), n: Math.round(min / 1024)}));
+  await verify(out.blob, format, out.w, out.h, {max, min, drawn: out.drawn});
+  return stop() ? null : out;
+}
+
+async function attempt(draw, w, h, {format = 'jpg', max = Infinity, min = 0, exact = true, stop = () => false}) {
   const type = TYPES[format], lossless = format === 'png';
   if (min > max) throw new Notice(t('The smallest size must be below the limit.'));
   let scale = 1, smallest = Infinity;
   for (let round = 0; round < 14; round++) {
+    if (round) await pause();
     const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale)), c = await draw(cw, ch);
     const last = exact || Math.min(cw, ch) <= 100, floor = last ? .02 : .5;
-    const done = (blob, q) => ({blob, w: cw, h: ch, q});
+    const done = (blob, q) => ({blob, w: cw, h: ch, q, drawn: c});
     let best = null;
     const top = await toBlob(c, type, .95);
     if (stop()) return null;
@@ -63,16 +116,14 @@ export async function fit(draw, w, h, {format = 'jpg', max = Infinity, min = 0, 
       const bottom = await toBlob(c, type, floor);
       smallest = Math.min(smallest, bottom.size);
       if (bottom.size <= max) {
-        best = done(bottom, floor);
-        for (let lo = floor, hi = .95, i = 0; i < 7 && best.blob.size < max * .97; i++) {
-          const q = (lo + hi) / 2, b = await toBlob(c, type, q);
-          if (stop()) return null;
-          if (b.size <= max) { best = done(b, q); lo = q; } else hi = q;
-        }
+        const found = await fill(c, type, bottom, floor, max, stop, min);
+        if (!found) return null;
+        best = done(...found);
       }
     } else smallest = Math.min(smallest, top.size);
     if (best) {
-      if (best.blob.size < min) best.blob = await grow(best.blob, c, type, min, max);
+      // Quality 1 is much heavier than .95 and looks no worse, so it's the first way to reach a minimum.
+      if (best.blob.size < min && type === TYPES.jpg) { const finest = await toBlob(c, type, 1); if (finest.size <= max) best = done(finest, 1); }
       return best;
     }
     if (last) throw new Notice(lossless
@@ -84,25 +135,57 @@ export async function fit(draw, w, h, {format = 'jpg', max = Infinity, min = 0, 
   throw new Notice(t('That limit is too small for this picture. The smallest it can go is about {size}.', {size: Math.ceil(smallest / 1000) + ' KB'}));
 }
 
-async function grow(blob, c, type, min, max) {
-  if (type !== TYPES.jpg) throw new Notice(t('Choose JPG to reach a smallest size.'));
-  const finest = await toBlob(c, type, 1);
-  if (finest.size >= min && finest.size <= max) return finest;
-  return padded(finest.size <= max ? finest : blob, min);
+/** The best quality between `floor`, which is known to fit, and .95 that stays at or under `max`. */
+async function fill(c, type, blob, floor, max, stop, min = 0) {
+  let best = [blob, floor];
+  // A close minimum needs a finer search than "nearly full", or a size that can be met would be called impossible.
+  for (let lo = floor, hi = .95, i = 0; best[0].size < min ? i < 12 : i < 7 && best[0].size < max * .97; i++) {
+    const q = (lo + hi) / 2, b = await toBlob(c, type, q);
+    if (stop()) return null;
+    if (b.size <= max) { if (b.size >= best[0].size) best = [b, q]; lo = q; } else hi = q;
+  }
+  return best;
 }
 
-/** Tiny pictures can't reach a form's minimum, so the shortfall goes in a JPEG comment, which every reader skips. */
-export async function padded(blob, min) {
-  const data = new Uint8Array(await blob.arrayBuffer());
-  let missing = min - data.length;
-  if (missing <= 0) return blob;
-  const at = data[2] === 0xFF && data[3] === 0xE0 ? 4 + (data[4] << 8 | data[5]) : 2, parts = [data.slice(0, at)];
-  while (missing > 0) {
-    const pay = Math.min(65533, Math.max(0, missing - 4)), block = new Uint8Array(pay + 4).fill(32);
-    block.set([0xFF, 0xFE, (pay + 2) >> 8, (pay + 2) & 255]);
-    parts.push(block); missing -= pay + 4;
+const pixels = c => c.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, c.width, c.height).data;
+/** For text and screenshots a bigger picture at lower quality reads far better; for faces it's close. So both are looked at. */
+async function clearest(draw, w, h, out, max, stop) {
+  const k = Math.min(1, 1024 / Math.max(w, h)), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)), wanted = luma(pixels(await draw(W, H)));
+  await pause();
+  const sums = known(wanted, W, H);
+  const like = async blob => { const p = await createImageBitmap(blob), c = scaled(p, 0, 0, p.width, p.height, canvas(W, H)); p.close(); const seen = luma(pixels(c)); await pause(); return ssim(wanted, seen, W, H, sums); };
+  let best = out, score = await like(out.blob);
+  for (const factor of [1.2, 1.45, 1.75, 2.1]) {
+    const s = Math.min(1, out.w / w * factor), cw = Math.round(w * s), ch = Math.round(h * s);
+    if (stop() || cw <= best.w || cw * ch > 4e6) break;
+    await pause();
+    const c = await draw(cw, ch); await pause();
+    const bottom = await toBlob(c, TYPES.jpg, .25);
+    if (bottom.size > max) break;
+    const found = await fill(c, TYPES.jpg, bottom, .25, max, stop);
+    if (!found) break;
+    const now = await like(found[0]);
+    if (now > score) { score = now; best = {blob: found[0], q: found[1], w: cw, h: ch, drawn: c}; } else if (now < score - .002) break;
+    if (s === 1) break;
   }
-  return new Blob([...parts, data.slice(at)], {type: blob.type});
+  return best;
+}
+
+/**
+ * Opens a finished picture again: its real type, pixels, size, that it needs no turning, and that it shows what was drawn.
+ * Nothing is offered for download before this.
+ */
+export async function verify(blob, format, w, h, {max = Infinity, min = 0, drawn = null} = {}) {
+  const info = await inspect(blob), picture = await createImageBitmap(blob).catch(() => null);
+  const good = blob.size > 0 && blob.size <= max && blob.size >= min && info.type === format && !info.damaged && !(info.turn > 1) && picture?.width === w && picture.height === h;
+  const alike = good && (!drawn || apart(picture, drawn) < 20);
+  picture?.close?.();
+  if (!alike) throw new Error(`Finished file is wrong: ${info.type}, ${blob.size} bytes, wanted ${format} ${w}x${h}`);
+}
+/** How far apart two pictures are on average, 0 to 255, at thumbnail size on white. */
+function apart(a, b) {
+  const [p, q] = [a, b].map(x => { const c = canvas(48, 48), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 48, 48); g.imageSmoothingQuality = 'high'; g.drawImage(x, 0, 0, 48, 48); return luma(pixels(c)); });
+  return p.reduce((sum, v, i) => sum + Math.abs(v - q[i]), 0) / p.length;
 }
 
 /** Records the print size in the JPEG header, so a 35×45 mm photo prints at 35×45 mm. */

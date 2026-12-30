@@ -1,5 +1,8 @@
 package app.formkit.feature.signature
 
+import app.formkit.core.ui.theme.tones
+import app.formkit.core.forms.FileType
+import app.formkit.core.forms.FileFacts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,6 +72,7 @@ internal fun SignatureResultScreen(
                 onSave = onSave,
                 onShare = onShare,
                 onDoAnother = onDoAnother,
+                onEdit = onBack,
             )
         },
     ) { innerPadding ->
@@ -81,8 +85,8 @@ internal fun SignatureResultScreen(
         ) {
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = MaterialTheme.tones.success.wash,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.popsIn(0.92f).fillMaxWidth(),
             ) {
                 Column(
@@ -105,7 +109,7 @@ internal fun SignatureResultScreen(
                 }
             }
 
-            FormChecklistCard(formFile, result.sizeBytes, result.size, result.format == OutputFormat.Jpeg, result.padded)
+            FormChecklistCard(formFile?.id, FileFacts(result.sizeBytes, if (result.format == OutputFormat.Jpeg) FileType.Jpeg else FileType.Png, result.size), File(result.path), result.enlarged)
 
             Card(
                 shape = MaterialTheme.shapes.medium,

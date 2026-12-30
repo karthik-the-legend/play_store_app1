@@ -164,12 +164,27 @@ data class CropRect(val left: Float, val top: Float, val right: Float, val botto
 data class DrawnStroke(val width: Float, val points: List<Float>)
 
 @Serializable
-data class Drawing(val strokes: List<DrawnStroke> = emptyList()) {
+data class Drawing(
+    val strokes: List<DrawnStroke> = emptyList(),
+    /** Strokes taken back, the latest last. */
+    val undone: List<DrawnStroke> = emptyList(),
+    /** What Clear removed, so clearing by mistake can be undone too. */
+    val cleared: List<DrawnStroke> = emptyList(),
+) {
     val isEmpty: Boolean get() = strokes.isEmpty()
+    val canUndo: Boolean get() = strokes.isNotEmpty() || cleared.isNotEmpty()
+    val canRedo: Boolean get() = undone.isNotEmpty()
 
-    operator fun plus(stroke: DrawnStroke) = copy(strokes = strokes + stroke)
+    operator fun plus(stroke: DrawnStroke) = Drawing(strokes + stroke)
 
-    fun undo() = copy(strokes = strokes.dropLast(1))
+    fun undo() = when {
+        strokes.isNotEmpty() -> copy(strokes = strokes.dropLast(1), undone = undone + strokes.last())
+        else -> Drawing(cleared)
+    }
+
+    fun redo() = if (canRedo) copy(strokes = strokes + undone.last(), undone = undone.dropLast(1)) else this
+
+    fun clear() = Drawing(cleared = strokes)
 
     companion object {
         /** The pad is 2.5 times wider than it is tall, roughly the shape of a signature box. */
@@ -209,7 +224,7 @@ data class SignatureResult(
     val format: OutputFormat,
     /** Null when the user chose no size limit. */
     val maxBytes: Long?,
-    val padded: Boolean = false,
+    val enlarged: Boolean = false,
     val savedUri: String? = null,
     val savedName: String? = null,
 ) {

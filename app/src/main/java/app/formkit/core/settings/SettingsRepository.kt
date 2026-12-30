@@ -19,6 +19,8 @@ enum class ThemeMode { System, Light, Dark }
 data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.System,
     val onboardingComplete: Boolean = false,
+    /** Pictures of saved files in Files and on Home. */
+    val showPreviews: Boolean = true,
 )
 
 @Singleton
@@ -35,6 +37,7 @@ class SettingsRepository @Inject constructor(
                     ?.let { stored -> ThemeMode.entries.firstOrNull { it.name == stored } }
                     ?: ThemeMode.System,
                 onboardingComplete = prefs[ONBOARDING_COMPLETE] ?: false,
+                showPreviews = prefs[SHOW_PREVIEWS] ?: true,
             )
         }
         .distinctUntilChanged()
@@ -47,8 +50,13 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { it[ONBOARDING_COMPLETE] = true }
     }
 
+    suspend fun setShowPreviews(show: Boolean) {
+        dataStore.edit { it[SHOW_PREVIEWS] = show }
+    }
+
     internal companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
+        val SHOW_PREVIEWS = booleanPreferencesKey("show_previews")
     }
 }

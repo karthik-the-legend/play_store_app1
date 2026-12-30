@@ -1,5 +1,6 @@
 package app.formkit.feature.pdf.compress
 
+import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -71,7 +72,7 @@ fun CompressPdfRoute(
             heading = stringResource(R.string.compress_heading),
             body = stringResource(R.string.compress_body),
             pickLabel = stringResource(R.string.compress_pick),
-            icon = R.drawable.ic_tool_compress_pdf,
+            art = R.drawable.art_compress,
             isLoading = activity.isImporting,
             snackbarHostState = snackbarHostState,
             onBack = onBack,
@@ -83,6 +84,7 @@ fun CompressPdfRoute(
             BackHandler(onBack = viewModel::backToOptions)
             CompressResultScreen(
                 result = result,
+                documents = viewModel.documents?.id,
                 isSaving = activity.isSaving,
                 snackbarHostState = snackbarHostState,
                 onBack = viewModel::backToOptions,
@@ -116,6 +118,7 @@ fun CompressPdfRoute(
         onDismissPassword = viewModel::dismissPassword,
         onCancelWork = viewModel::cancelWork,
         onDismissProblem = viewModel::dismissProblem,
+        art = R.drawable.art_compress,
     )
 }
 
@@ -198,6 +201,7 @@ private fun CompressOptionsScreen(
 @Composable
 private fun CompressResultScreen(
     result: CompressResult,
+    documents: String?,
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
@@ -214,6 +218,8 @@ private fun CompressResultScreen(
     }
     PdfResultLayout(
         resultKey = result.path,
+        made = File(result.path),
+        documents = documents,
         title = stringResource(R.string.compress_result_title),
         sizeHeadline = formatSize(result.sizeBytes),
         shrunk = result.originalBytes to result.sizeBytes,

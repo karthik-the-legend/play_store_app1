@@ -167,6 +167,7 @@ fun SignatureRoute(
                 onBack = viewModel::startOver,
                 onStroke = viewModel::addStroke,
                 onUndo = viewModel::undoStroke,
+                onRedo = viewModel::redoStroke,
                 onClear = viewModel::clearDrawing,
                 onStrokeWidthChange = viewModel::setStrokeWidth,
                 onOptionsChange = viewModel::updateOptions,
@@ -185,7 +186,7 @@ fun SignatureRoute(
     }
 
     if (state.isProcessing) {
-        ProgressDialog(stringResource(R.string.signature_processing), detail = null, onCancel = viewModel::cancelCreate)
+        ProgressDialog(stringResource(R.string.signature_processing), detail = null, onCancel = viewModel::cancelCreate, art = R.drawable.art_signature)
     }
     state.problem?.let { SignatureProblemDialog(it, onDismiss = viewModel::dismissProblem) }
 }
@@ -202,7 +203,7 @@ private fun SignatureStartScreen(
 ) {
     ToolStartScreen(
         title = stringResource(R.string.tool_signature_title),
-        icon = R.drawable.ic_tool_signature,
+        art = R.drawable.art_signature,
         heading = stringResource(R.string.signature_photo_title),
         body = stringResource(R.string.signature_photo_body),
         isLoading = isLoadingPhoto,
@@ -333,6 +334,7 @@ private fun SignatureDrawScreen(
     onBack: () -> Unit,
     onStroke: (DrawnStroke) -> Unit,
     onUndo: () -> Unit,
+    onRedo: () -> Unit,
     onClear: () -> Unit,
     onStrokeWidthChange: (StrokeWidth) -> Unit,
     onOptionsChange: ((SignatureOptions) -> SignatureOptions) -> Unit,
@@ -385,8 +387,11 @@ private fun SignatureDrawScreen(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onUndo, enabled = !drawing.isEmpty) {
+                    IconButton(onClick = onUndo, enabled = drawing.canUndo) {
                         Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.cd_undo_stroke))
+                    }
+                    IconButton(onClick = onRedo, enabled = drawing.canRedo) {
+                        Icon(painterResource(R.drawable.ic_redo), stringResource(R.string.cd_redo_stroke))
                     }
                     TextButton(onClick = onClear, enabled = !drawing.isEmpty) {
                         Text(stringResource(R.string.signature_clear))
@@ -548,6 +553,9 @@ private fun SignatureProblemDialog(problem: SignatureProblem, onDismiss: () -> U
         is SignatureProblem.TooLarge ->
             stringResource(R.string.resize_problem_too_large_title, formatSize(problem.maxBytes)) to
                 stringResource(R.string.resize_problem_too_large_fixed, problem.size.toString(), formatSize(problem.smallestBytes))
+        is SignatureProblem.TooSmall ->
+            stringResource(R.string.resize_problem_too_small_title, formatSize(problem.minBytes)) to
+                stringResource(R.string.resize_problem_too_small_body, problem.size.toString(), formatSize(problem.largestBytes))
         SignatureProblem.NoInk ->
             stringResource(R.string.signature_problem_no_ink_title) to stringResource(R.string.signature_problem_no_ink_body)
         SignatureProblem.UnreadableImage ->

@@ -244,6 +244,7 @@ fun PassportRoute(
                 onBrushMove = viewModel::extendStroke,
                 onBrushEnd = viewModel::endStroke,
                 onUndo = viewModel::undoTouchUp,
+                onRedo = viewModel::redoTouchUp,
                 onClearTouchUps = viewModel::clearTouchUps,
                 onOptionsChange = viewModel::updateOptions,
                 onCreate = viewModel::createPhoto,
@@ -253,7 +254,7 @@ fun PassportRoute(
 
     if (state.isProcessing) {
         val title = stringResource(if (session.step == PassportStep.Sheet) R.string.passport_sheet_processing else R.string.passport_processing)
-        ProgressDialog(title, detail = null, onCancel = viewModel::cancelWork)
+        ProgressDialog(title, detail = null, onCancel = viewModel::cancelWork, art = if (session.step == PassportStep.Sheet) R.drawable.art_sheet else R.drawable.art_passport)
     }
     state.problem?.let { PassportProblemDialog(it, onDismiss = viewModel::dismissProblem) }
 }
@@ -269,7 +270,7 @@ private fun PassportStartScreen(
 ) {
     ToolStartScreen(
         title = stringResource(R.string.tool_passport_title),
-        icon = R.drawable.ic_tool_passport,
+        art = R.drawable.art_passport,
         heading = stringResource(R.string.passport_photo_title),
         body = stringResource(R.string.passport_photo_body),
         isLoading = isLoading,
@@ -300,6 +301,7 @@ internal fun PassportEditorScreen(
     onBrushMove: (Float, Float) -> Unit,
     onBrushEnd: () -> Unit,
     onUndo: () -> Unit,
+    onRedo: () -> Unit,
     onClearTouchUps: () -> Unit,
     onOptionsChange: ((PassportOptions) -> PassportOptions) -> Unit,
     onCreate: () -> Unit,
@@ -386,7 +388,9 @@ internal fun PassportEditorScreen(
                         options = options,
                         canUndo = state.canUndo,
                         onOptionsChange = onOptionsChange,
+                        canRedo = state.canRedo,
                         onUndo = onUndo,
+                        onRedo = onRedo,
                         onClearTouchUps = onClearTouchUps,
                     )
                 }
@@ -403,8 +407,10 @@ internal fun PassportEditorScreen(
 private fun TouchUpControls(
     options: PassportOptions,
     canUndo: Boolean,
+    canRedo: Boolean,
     onOptionsChange: ((PassportOptions) -> PassportOptions) -> Unit,
     onUndo: () -> Unit,
+    onRedo: () -> Unit,
     onClearTouchUps: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -435,6 +441,9 @@ private fun TouchUpControls(
         ) {
             IconButton(onClick = onUndo, enabled = canUndo) {
                 Icon(painterResource(R.drawable.ic_undo), stringResource(R.string.cd_undo_touch_up))
+            }
+            IconButton(onClick = onRedo, enabled = canRedo) {
+                Icon(painterResource(R.drawable.ic_redo), stringResource(R.string.cd_redo_touch_up))
             }
             TextButton(onClick = onClearTouchUps, enabled = canUndo) { Text(stringResource(R.string.passport_clear_touch_ups)) }
         }
@@ -717,6 +726,9 @@ private fun PassportProblemDialog(problem: PassportProblem, onDismiss: () -> Uni
         is PassportProblem.TooLarge ->
             stringResource(R.string.resize_problem_too_large_title, formatSize(problem.maxBytes)) to
                 stringResource(R.string.resize_problem_too_large_fixed, problem.size.toString(), formatSize(problem.smallestBytes))
+        is PassportProblem.TooSmall ->
+            stringResource(R.string.resize_problem_too_small_title, formatSize(problem.minBytes)) to
+                stringResource(R.string.resize_problem_too_small_body, problem.size.toString(), formatSize(problem.largestBytes))
         PassportProblem.SheetDoesNotFit ->
             stringResource(R.string.passport_problem_sheet_title) to stringResource(R.string.passport_problem_sheet_body)
         PassportProblem.UnreadableImage ->

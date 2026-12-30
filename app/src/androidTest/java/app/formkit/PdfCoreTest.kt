@@ -77,7 +77,7 @@ class PdfCoreTest {
 
         val result = documents.open(plain, password = null, unlockedCopy = File(dir, "unused.pdf"))
 
-        assertEquals(PdfOpenResult.Opened(3, plain, wasProtected = false), result)
+        assertEquals(PdfOpenResult.Opened(3, plain, wasProtected = false, allA4 = true), result)
         assertFalse(File(dir, "unused.pdf").exists())
     }
 

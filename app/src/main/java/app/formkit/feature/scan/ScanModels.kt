@@ -1,5 +1,6 @@
 package app.formkit.feature.scan
 
+import app.formkit.core.forms.ExamForm
 import app.formkit.core.imaging.OptionsError
 import app.formkit.core.imaging.PixelSize
 import app.formkit.core.imaging.TargetInput
@@ -77,6 +78,13 @@ data class ScanSession(
 
     companion object {
         const val MAX_PAGES = 30
+
+        /** Starts with the size limit of an exam's certificates, when that's what the scan is for. */
+        fun forForm(id: String?): ScanSession {
+            val limit = ExamForm.documentsById(id)?.maxKb ?: return ScanSession()
+            val preset = ScanSizeLimit.entries.firstOrNull { it.kilobytes == limit }
+            return if (preset != null) ScanSession(limit = preset) else ScanSession(limit = ScanSizeLimit.Custom, customKb = limit.toString())
+        }
     }
 }
 

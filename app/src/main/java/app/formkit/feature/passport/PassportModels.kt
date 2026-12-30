@@ -198,7 +198,7 @@ data class PassportPhotoResult(
     /** Null when the user chose no size limit. */
     val maxBytes: Long?,
     val quality: Int?,
-    val padded: Boolean = false,
+    val enlarged: Boolean = false,
     val savedUri: String? = null,
     val savedName: String? = null,
 ) {

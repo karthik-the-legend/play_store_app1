@@ -5,10 +5,11 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light dark">
 {% seo %}
 <link rel="icon" href="site/icon.png">
-<link rel="preload" href="site/anek-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/inter.woff2" as="font" type="font/woff2" crossorigin>
 <style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="site/site.css">
 <script type="module" src="site/ui.js"></script>
@@ -17,17 +18,29 @@
 <a class="skip" href="#main">Skip to the page</a>
 <header class="top"><div class="in">
   <a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a>
-  <nav aria-label="Main"><a href="./">Home</a><a href="photo.html">Photo Tools</a><a href="signature.html">Signature Tools</a><a href="pdf.html">PDF Tools</a><a href="exams.html">Exam Requirements</a><a href="about.html">About</a></nav>
+  <nav aria-label="Main"><a href="./">Home</a><a href="photo.html">Photo tools</a><a href="signature.html">Signature tools</a><a href="pdf.html">PDF tools</a><a href="exams.html">Exam requirements</a><a href="about.html">About</a></nav>
   <a class="btn small" href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Download App</a>
-  <button class="menu" type="button" aria-expanded="false" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="site/icons.svg#menu"/></svg></button>
+  <button class="menu" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="site/icons.svg#menu"/></svg></button>
 </div></header>
+<dialog class="drawer" aria-label="Menu">
+  <header><a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a><button class="tap" type="button" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="site/icons.svg#x"/></svg></button></header>
+  <nav aria-label="Main"><a href="./">Home</a>
+  <details><summary>Photo tools</summary><a href="photo.html#resize"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scaling"/></svg>Resize Photo</a><a href="photo.html#compress"><svg class="i" aria-hidden="true"><use href="site/icons.svg#minimize-2"/></svg>Compress Photo</a><a href="photo.html#passport"><svg class="i" aria-hidden="true"><use href="site/icons.svg#id-card"/></svg>Passport Size Photo</a><a href="photo.html#background"><svg class="i" aria-hidden="true"><use href="site/icons.svg#paint-bucket"/></svg>Change Photo Background</a><a href="photo.html#sheet"><svg class="i" aria-hidden="true"><use href="site/icons.svg#layout-grid"/></svg>4×6 Print Sheet</a></details>
+  <details><summary>Signature tools</summary><a href="signature.html#photo"><svg class="i" aria-hidden="true"><use href="site/icons.svg#signature"/></svg>Signature Maker</a><a href="signature.html#remove"><svg class="i" aria-hidden="true"><use href="site/icons.svg#eraser"/></svg>Signature Background Remover</a><a href="signature.html#draw"><svg class="i" aria-hidden="true"><use href="site/icons.svg#pen-line"/></svg>Draw Signature</a></details>
+  <details><summary>PDF tools</summary><a href="pdf.html#compress"><svg class="i" aria-hidden="true"><use href="site/icons.svg#minimize-2"/></svg>Compress PDF</a><a href="pdf.html#merge"><svg class="i" aria-hidden="true"><use href="site/icons.svg#files"/></svg>Merge PDF</a><a href="pdf.html#split"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scissors"/></svg>Split PDF</a><a href="pdf.html#images"><svg class="i" aria-hidden="true"><use href="site/icons.svg#file-image"/></svg>Image to PDF</a><a href="pdf.html#pictures"><svg class="i" aria-hidden="true"><use href="site/icons.svg#images"/></svg>PDF to Images</a><a href="pdf.html#scan"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scan-line"/></svg>Scan Documents</a></details>
+  <a href="exams.html">Exam requirements</a><a href="about.html">About</a></nav>
+  <footer><a class="btn" href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="site/icons.svg#smartphone"/></svg>Download Android App</a></footer>
+</dialog>
+<noscript><p class="noscript">This page needs JavaScript, because your files are prepared in this browser and not on a server. Turn it on, then reload the page.</p></noscript>
 <main id="main">
 <div class="doc">{{ content }}</div>
 </main>
 <footer><div class="in">
   <div class="foot">
     <div><a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a><p>Photos, signatures and PDFs, ready for any form.</p></div>
-    <div><h2>Product</h2><ul><li><a href="photo.html">Photo Tools</a></li><li><a href="signature.html">Signature Tools</a></li><li><a href="pdf.html">PDF Tools</a></li><li><a href="exams.html">Exam Requirements</a></li></ul></div>
+    <div><h2>Common jobs</h2><ul><li><a href="resize-photo-to-20kb.html">Resize a photo to 20 KB</a></li><li><a href="resize-photo-to-50kb.html">Resize a photo to 50 KB</a></li><li><a href="resize-photo-to-100kb.html">Resize a photo to 100 KB</a></li><li><a href="compress-pdf-to-200kb.html">Compress a PDF to 200 KB</a></li><li><a href="compress-pdf-to-500kb.html">Compress a PDF to 500 KB</a></li><li><a href="passport-size-photo-maker.html">Passport size photo maker</a></li><li><a href="signature-background-remover.html">Signature background remover</a></li></ul></div>
+    <div><h2>Exams</h2><ul><li><a href="ibps-photo-signature-checker.html">IBPS photo and signature checker</a></li><li><a href="sbi-document-checker.html">SBI application document checker</a></li><li><a href="ssc-signature.html">SSC signature preparation</a></li><li><a href="railway-signature.html">Railway signature preparation</a></li><li><a href="upsc-document-preparation.html">UPSC document preparation</a></li><li><a href="neet-document-checker.html">NEET document checker</a></li></ul></div>
+    <div><h2>Product</h2><ul><li><a href="photo.html">Photo tools</a></li><li><a href="signature.html">Signature tools</a></li><li><a href="pdf.html">PDF tools</a></li><li><a href="exams.html">Exam requirements</a></li></ul></div>
     <div><h2>FormKit</h2><ul><li><a href="about.html">About Us</a></li><li><a href="mailto:karthikks1112@gmail.com">Contact</a></li><li><a href="mailto:karthikks1112@gmail.com?subject=FormKit%20website%3A%20a%20problem">Report a problem</a></li><li><a href="https://github.com/karthik-the-legend/play_store_app1" target="_blank" rel="noopener">Source code</a></li></ul></div>
     <div><h2>Legal and app</h2><ul><li><a href="privacy-policy">Privacy Policy</a></li><li><a href="terms.html">Terms and Conditions</a></li><li><a href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Google Play Store</a></li></ul></div>
   </div>

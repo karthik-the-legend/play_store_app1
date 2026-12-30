@@ -1,3 +1,12 @@
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -107,7 +116,7 @@ android {
     androidResources {
         // English ships first; Hindi and Kannada are the next translations. Filtering here
         // also drops the dozens of languages AndroidX bundles, which we can't use anyway.
-        localeFilters += listOf("en", "hi", "kn")
+        localeFilters += "en"
         // MediaPipe memory-maps its model, which only works when the asset isn't compressed.
         noCompress += "tflite"
     }
@@ -137,6 +146,30 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+/**
+ * MediaPipe reports how often and how fast its tasks run to Google, with no setting to stop it. FormKit promises no
+ * analytics, so the one place that picks its logger is pointed at the library's own logger that does nothing.
+ */
+abstract class QuietMediaPipe : AsmClassVisitorFactory<InstrumentationParameters.None> {
+    override fun isInstrumentable(classData: ClassData) = classData.className == "com.google.mediapipe.tasks.core.logging.TasksStatsLoggerFactory"
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor =
+        object : ClassVisitor(Opcodes.ASM9, nextClassVisitor) {
+            override fun visitMethod(access: Int, name: String?, descriptor: String?, signature: String?, exceptions: Array<out String>?): MethodVisitor =
+                object : MethodVisitor(Opcodes.ASM9, super.visitMethod(access, name, descriptor, signature, exceptions)) {
+                    override fun visitMethodInsn(opcode: Int, owner: String, name: String, descriptor: String, isInterface: Boolean) {
+                        val real = "com/google/mediapipe/tasks/core/logging/TasksStatsProtoLogger"
+                        val quiet = "com/google/mediapipe/tasks/core/logging/TasksStatsDummyLogger"
+                        super.visitMethodInsn(opcode, if (owner == real) quiet else owner, name, descriptor.replace(real, quiet), isInterface)
+                    }
+                }
+        }
+}
+
+androidComponents {
+    onVariants { it.instrumentation.transformClassesWith(QuietMediaPipe::class.java, InstrumentationScope.ALL) {} }
 }
 
 dependencies {

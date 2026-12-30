@@ -1,6 +1,6 @@
-import {$, baseName, el, icon, intake, later, local, Notice, px, save, size, t, tabs, zip} from './ui.js';
-import {canvas, open, scaled, toBlob, TYPES} from './image.js';
-import {corners, handedOver, limits, number, outcome, put, ruleFor, wire, wrong} from './form.js';
+import {$, baseName, el, icon, intake, later, Notice, px, save, size, t, tabs, zip} from './ui.js';
+import {canvas, finest, open, scaled, toBlob, TYPES} from './image.js';
+import {afterwards, corners, handedOver, limits, number, outcome, preset, put, ruleFor, wire, wrong} from './form.js';
 import {compress, each, fromPictures, keep, merge, openPdf} from './pdfs.js';
 
 const PICTURES = {accept: 'image/*', many: true, title: t('Drop photos here'), text: t('JPG, PNG or WebP. You can add several.')};
@@ -18,7 +18,7 @@ const kept = Object.fromEntries(Object.keys(JOBS).map(k => [k, {items: [], picke
 let tool, now, made, turn = 0, ruled, url;
 const chosen = n => document.querySelector(`[name=${n}]:checked`).value;
 
-function reset() { made = null; turn++; outcome(null); $('progress').hidden = true; $('run').classList.remove('going'); $('run').disabled = !ready(); $('stage').querySelector('.finish')?.remove(); }
+function reset() { made = null; turn++; outcome(null); $('run').hidden = false; $('save').hidden = true; $('progress').hidden = true; $('run').classList.remove('going'); $('stage').classList.remove('going'); $('run').disabled = !ready(); $('stage').querySelector('.finish')?.remove(); }
 const ready = () => tool === 'merge' ? now.items.length > 1 : tool === 'split' || tool === 'pictures' ? now.items.length && now.picked.size : now.items.length > 0;
 
 async function take(files) {
@@ -139,11 +139,17 @@ function scanner(work) {
     el('div', {className: 'two'}, box, el('div', {}, out, el('div', {className: 'under'}, el('button', {type: 'button', className: 'plain', onclick: () => { item.turns++; reset(); show(); }}, icon('rotate-cw'), t('Turn')), el('button', {type: 'button', className: 'plain', onclick: () => { now.items.splice(now.at, 1); reset(); show(); }}, icon('trash-2'), t('Remove page'))))), strip);
 }
 
+/** Opens the finished PDF again and counts its pages, so nothing broken or short is offered for download. */
+async function sound(blob, count) {
+  const again = await openPdf(new File([blob], 'check.pdf', {type: 'application/pdf'}));
+  try { if (again.pages !== count) throw new Error(`Finished PDF has ${again.pages} pages, not ${count}`); } finally { again.close(); }
+}
 async function run() {
   if (!ready()) return;
   wrong(); reset(); $('run').disabled = true; $('run').classList.add('going');
+  $('stage').classList.add('going');
   const mine = ++turn, bar = $('progress'), {max, min} = limits(), first = now.items[0];
-  const step = p => { if (mine === turn) { bar.hidden = false; bar.setAttribute('aria-valuenow', Math.round(p * 100)); bar.firstChild.style.transform = `scaleX(${Math.max(.03, p)})`; } };
+  const step = p => { if (mine === turn) { bar.hidden = false; bar.setAttribute('aria-valuenow', Math.round(p * 100)); bar.querySelector('i').style.transform = `scaleX(${Math.max(.03, p)})`; } };
   step(0);
   try {
     let blob, name, note = '', count;
@@ -166,25 +172,27 @@ async function run() {
       if (files.length === 1) ({blob, name} = files[0]); else { blob = await zip(files); name = `${base}-images.zip`; note = t('A ZIP with {n} images', {n: files.length}); }
     } else {
       const sources = [];
-      for (const item of now.items) { const c = tool === 'scan' ? await flat(item) : item.canvas; sources.push({w: c.width, h: c.height, draw: (w, h) => { const o = canvas(w, h), g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); return scaled(c, 0, 0, c.width, c.height, o); }}); }
+      for (const item of now.items) { const c = tool === 'scan' ? await flat(item) : item.canvas; sources.push({w: c.width, h: c.height, draw: (w, h) => { const o = canvas(w, h), g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); return finest(c, 0, 0, c.width, c.height, o); }}); }
       blob = await fromPictures(sources, {paper: chosen('paper'), gap: tool === 'scan' || chosen('paper') === 'fit' ? 0 : 24, max, step});
       name = tool === 'scan' ? 'scan.pdf' : `${baseName(first.name)}.pdf`; count = sources.length;
     }
     if (mine !== turn) return;
+        if (/pdf$/.test(name)) await sound(blob, count);
     made = {blob, name: ruled && /pdf$/.test(name) ? `${ruled.id}.pdf` : name};
     if (min && blob.size < min) throw new Notice(t('This PDF is {size}, under the smallest size allowed. Scan at a higher quality, or raise the limit.', {size: size(blob.size)}));
     const has = ['compress', 'images', 'scan'].includes(tool);
+    $('run').hidden = true; $('save').hidden = false;
     outcome(blob, count ? pages(count) : '', has ? max : Infinity, has && number('min') ? min : 0, tool === 'compress' ? first.size : 0);
     finish(note, tool === 'compress' ? first.size : 0);
     $('save').focus({preventScroll: true});
-    $('stage').querySelector('.saver').scrollIntoView({block: 'nearest'});
-  } catch (e) { if (mine === turn) { made = null; wrong(e); $('run').disabled = false; } } finally { if (mine === turn) { bar.hidden = true; $('run').classList.remove('going'); } }
+    document.querySelector('.saver').scrollIntoView({block: 'nearest'});
+  } catch (e) { if (mine === turn) { made = null; wrong(e); $('run').disabled = false; } } finally { if (mine === turn) { bar.hidden = true; $('run').classList.remove('going'); $('stage').classList.remove('going'); } }
 }
 function finish(note, before) {
   if (url) URL.revokeObjectURL(url);
   url = URL.createObjectURL(made.blob);
   const box = el('div', {className: 'finish'}, before ? el('p', {}, el('s', {}, size(before)), ' ', el('b', {}, size(made.blob.size))) : '', note ? el('p', {}, note) : '', made.blob.type === 'application/pdf' ? el('a', {href: url, target: '_blank', rel: 'noopener'}, t('Open it to check')) : '');
-  if (box.childNodes.length) $('stage').querySelector('.saver').before(box);
+  if (box.childNodes.length) $('stage').append(box);
 }
 
 wire(id => {
@@ -196,11 +204,12 @@ intake($('stage'), $('file'), take);
 $('camera').addEventListener('change', () => { const f = [...$('camera').files]; $('camera').value = ''; if (f.length) take(f); });
 $('choose').onclick = () => $('file').click();
 $('snap').onclick = () => $('camera').click();
-$('panel').addEventListener('submit', run);
+$('panel').addEventListener('submit', () => { if (!$('run').disabled && !$('run').hidden) run(); });
 $('save').onclick = () => made && save(made.blob, made.name);
 
 ruled = await ruleFor().catch(() => null);
 if (ruled) { put('kb', ruled.max); }
+const start = () => put('kb', ruled ? ruled.max : tool === 'compress' ? preset.kb || 200 : '');
 tabs(name => {
   tool = name; now = kept[name];
   const job = JOBS[name];
@@ -209,7 +218,11 @@ tabs(name => {
   $('choose-text').textContent = job.many ? t('Select files') : t('Select file');
   $('snap').hidden = name !== 'scan';
   document.querySelector('.chips [data-value=""]').hidden = name === 'compress';
-  if (!ruled) put('kb', name === 'compress' ? 200 : '');
+  if (!ruled) start();
   wrong(); reset(); show();
+});
+afterwards({
+  reset() { start(); if (now.items.length && (tool === 'split' || tool === 'pictures')) now.picked = new Set(Array.from({length: now.items[0].pdf.pages}, (_, i) => i)); reset(); show(); },
+  fresh() { for (const i of now.items) i.pdf?.close(); now.items = []; now.picked = new Set(); now.thumbs = null; now.at = 0; reset(); show(); },
 });
 handedOver(files => { if (files[0].type.startsWith('image/') && JOBS[tool].accept !== 'image/*') location.hash = '#images'; setTimeout(() => take(files), 50); });

@@ -55,6 +55,13 @@ class PassportPipelineTest {
     }
 
     @Test
+    fun findingThePersonReportsNothingToGoogle() {
+        // The library's usage reports are swapped for its do-nothing logger when the app is built (see build.gradle.kts).
+        val logger = com.google.mediapipe.tasks.core.logging.TasksStatsLoggerFactory.create(context, "ImageSegmenter", "IMAGE")
+        assertEquals("TasksStatsDummyLogger", logger.javaClass.simpleName)
+    }
+
+    @Test
     fun renderedPhotoIsExactlyThePresetSizeWithTheChosenBackground() {
         val (photo, mask) = portraitWithMask(1200, 1600)
         val cutout = renderer.cutout(photo, mask)

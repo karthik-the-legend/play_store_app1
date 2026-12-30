@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- Written by docs/_src/build.mjs. Change it there. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SBI Clerk and PO photo, signature and declaration checker | FormKit</title>
+<meta name="description" content="Prepare the photo, signature, left thumb print and handwritten declaration for SBI Clerk and SBI PO, checked against SBI’s own instructions.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0f18" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://karthik-the-legend.github.io/play_store_app1/sbi-document-checker.html">
+<meta property="og:title" content="SBI Clerk and PO photo, signature and declaration checker | FormKit">
+<meta property="og:description" content="Prepare the photo, signature, left thumb print and handwritten declaration for SBI Clerk and SBI PO, checked against SBI’s own instructions.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://karthik-the-legend.github.io/play_store_app1/sbi-document-checker.html">
+<meta property="og:image" content="https://karthik-the-legend.github.io/play_store_app1/store-assets/feature-graphic-1024x500.png">
+<link rel="icon" href="site/icon.png">
+<link rel="preload" href="site/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/inter.woff2" as="font" type="font/woff2" crossorigin>
+<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
+<link rel="stylesheet" href="site/site.css">
+<link rel="stylesheet" href="site/landing.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"SBI application document checker","url":"https://karthik-the-legend.github.io/play_store_app1/sbi-document-checker.html","description":"Prepare the photo, signature, left thumb print and handwritten declaration for SBI Clerk and SBI PO, checked against SBI’s own instructions.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":"en"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://karthik-the-legend.github.io/play_store_app1/"},{"@type":"ListItem","position":2,"name":"Exam requirements","item":"https://karthik-the-legend.github.io/play_store_app1/exams.html"},{"@type":"ListItem","position":3,"name":"SBI application document checker","item":"https://karthik-the-legend.github.io/play_store_app1/sbi-document-checker.html"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is SBI the same as IBPS?","acceptedAnswer":{"@type":"Answer","text":"The four pictures have the same limits in the notices FormKit has read. IBPS also asks for a certificate as a PDF. The notices can change separately, so pick the right one above."}},{"@type":"Question","name":"Which thumb do I use?","acceptedAnswer":{"@type":"Answer","text":"The left one. The notice says which finger to use instead if you can’t."}},{"@type":"Question","name":"Can I use a photo I already have?","acceptedAnswer":{"@type":"Answer","text":"If it is recent, in colour and on a light background. The form also takes a live photo, and the two should look like the same person."}},{"@type":"Question","name":"Will the form accept my file after this?","acceptedAnswer":{"@type":"Answer","text":"FormKit can’t promise that. It checks what can be measured. The exam body makes the final decision."}},{"@type":"Question","name":"Is my file uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. The tool runs inside your browser on your own device, and this website has no server that could receive a file."}}]}]}</script>
+<link rel="modulepreload" href="site/form.js">
+<link rel="modulepreload" href="site/prepare.js">
+<link rel="modulepreload" href="site/check.js">
+<link rel="modulepreload" href="site/image.js">
+<link rel="modulepreload" href="site/pixels.js">
+<link rel="modulepreload" href="site/ink.js">
+<script type="module" src="site/ui.js"></script>
+<script type="module" src="site/exams.js"></script>
+</head>
+<body class="working">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="in">
+  <a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a>
+  <nav aria-label="Main"><a href="./">Home</a><a href="photo.html">Photo tools</a><a href="signature.html">Signature tools</a><a href="pdf.html">PDF tools</a><a href="exams.html">Exam requirements</a><a href="about.html">About</a></nav>
+  <a class="btn small" href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Download App</a>
+  <button class="menu" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="site/icons.svg#menu"/></svg></button>
+</div></header>
+<dialog class="drawer" aria-label="Menu">
+  <header><a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a><button class="tap" type="button" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="site/icons.svg#x"/></svg></button></header>
+  <nav aria-label="Main"><a href="./">Home</a>
+  <details><summary>Photo tools</summary><a href="photo.html#resize"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scaling"/></svg>Resize Photo</a><a href="photo.html#compress"><svg class="i" aria-hidden="true"><use href="site/icons.svg#minimize-2"/></svg>Compress Photo</a><a href="photo.html#passport"><svg class="i" aria-hidden="true"><use href="site/icons.svg#id-card"/></svg>Passport Size Photo</a><a href="photo.html#background"><svg class="i" aria-hidden="true"><use href="site/icons.svg#paint-bucket"/></svg>Change Photo Background</a><a href="photo.html#sheet"><svg class="i" aria-hidden="true"><use href="site/icons.svg#layout-grid"/></svg>4×6 Print Sheet</a></details>
+  <details><summary>Signature tools</summary><a href="signature.html#photo"><svg class="i" aria-hidden="true"><use href="site/icons.svg#signature"/></svg>Signature Maker</a><a href="signature.html#remove"><svg class="i" aria-hidden="true"><use href="site/icons.svg#eraser"/></svg>Signature Background Remover</a><a href="signature.html#draw"><svg class="i" aria-hidden="true"><use href="site/icons.svg#pen-line"/></svg>Draw Signature</a></details>
+  <details><summary>PDF tools</summary><a href="pdf.html#compress"><svg class="i" aria-hidden="true"><use href="site/icons.svg#minimize-2"/></svg>Compress PDF</a><a href="pdf.html#merge"><svg class="i" aria-hidden="true"><use href="site/icons.svg#files"/></svg>Merge PDF</a><a href="pdf.html#split"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scissors"/></svg>Split PDF</a><a href="pdf.html#images"><svg class="i" aria-hidden="true"><use href="site/icons.svg#file-image"/></svg>Image to PDF</a><a href="pdf.html#pictures"><svg class="i" aria-hidden="true"><use href="site/icons.svg#images"/></svg>PDF to Images</a><a href="pdf.html#scan"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scan-line"/></svg>Scan Documents</a></details>
+  <a href="exams.html">Exam requirements</a><a href="about.html">About</a></nav>
+  <footer><a class="btn" href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="site/icons.svg#smartphone"/></svg>Download Android App</a></footer>
+</dialog>
+<noscript><p class="noscript">This page needs JavaScript, because your files are prepared in this browser and not on a server. Turn it on, then reload the page.</p></noscript>
+<main id="main">
+<section class="check body-only" id="check" data-app="sbi" style="--nd:202px;--pd:520px;--ld:408px;--np:225px;--pp:567px"><div class="in"><nav class="crumbs" aria-label="You are here"><ol><li><a href="./">Home</a></li><li><a href="exams.html">Exam requirements</a></li><li><span aria-current="page">SBI application document checker</span></li></ol></nav>
+<div class="heads"><h1>SBI application document checker</h1><p>Four files, one place. Check each against SBI’s instructions and correct it here.</p></div>
+  <div class="bench">
+    <section class="answer" id="panel" aria-labelledby="panel-title">
+      <header><h2 id="panel-title" tabindex="-1">Photo</h2><span id="panel-chip"></span><p id="panel-exam">&nbsp;</p></header>
+      <div id="panel-body" data-error="The exam rules didn’t load. Check your connection and reload the page."></div>
+      <input id="input" type="file" accept="image/*" hidden>
+      <p class="hide" id="status" role="status"></p>
+    </section>
+    <div class="ask">
+
+      <fieldset class="step"><legend id="notices-title" tabindex="-1"><i>1</i>Your notice</legend><div id="notices"></div></fieldset>
+      <section class="step" aria-labelledby="list-title"><h2 id="list-title"><i>2</i>Your documents</h2>
+        <div class="progress"><b id="done" role="status">Loading</b><div class="bar" id="bar" aria-hidden="true"></div><ul id="aside"></ul></div>
+        <ul class="todo" id="list"></ul>
+        <div class="together"><button class="btn line" type="button" id="zip" hidden><svg class="i" aria-hidden="true"><use href="site/icons.svg#download"/></svg>Save as a ZIP</button><p id="zip-note"></p><button class="plain" type="button" id="forget" hidden><svg class="i" aria-hidden="true"><use href="site/icons.svg#trash-2"/></svg>Remove all my files</button></div>
+        <p class="stay"><svg class="i" aria-hidden="true"><use href="site/icons.svg#lock"/></svg>Files stay in this tab only. Close it and they’re gone, so save what you need.</p></section>
+    </div>
+  </div></div></section>
+<article class="after"><section><h2>What the notices ask for</h2><div class="scroll" tabindex="0" role="region" aria-label="What the SBI notices ask for"><table><caption class="hide">What the SBI notices ask for</caption><thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">Format</th><th scope="col">Shape</th></tr></thead><tbody><tr><th scope="row">Photo</th><td>20–50 KB</td><td>JPG</td><td>200×230 px preferred</td></tr><tr><th scope="row">Signature</th><td>10–20 KB</td><td>JPG</td><td>140×60 px preferred</td></tr><tr><th scope="row">Left thumb print</th><td>20–50 KB</td><td>JPG</td><td>240×240 px preferred</td></tr><tr><th scope="row">Handwritten declaration</th><td>50–100 KB</td><td>JPG</td><td>800×400 px preferred</td></tr></tbody></table></div></section><section><h2>Check these by eye</h2><p>Software can’t judge these. Look at each one yourself.</p><div class="eyes3"><div><h3>Photo</h3><ul><li>Recent, and in colour</li><li>Light background</li><li>No cap or dark glasses. Religious headwear is allowed if your face shows</li><li>Looking straight at the camera, relaxed face</li><li>A white background <em>Best, not required</em></li><li>No harsh shadows, red-eye or glare on glasses <em>Best, not required</em></li></ul></div><div><h3>Signature</h3><ul><li>Black ink on white paper</li><li>Not in capital letters</li><li>Clear and easy to see</li></ul></div></div></section><section><h2>The two that get left to the last day</h2><p>The thumb print and the declaration need paper, ink and good light, so do them first. Press your left thumb on an ink pad, then once on white paper, and photograph it from straight above. Write the declaration yourself, in English and not in capital letters.</p></section><section><h2>You will also take a live photo</h2><p>Taken in the form, as well as the photo you upload. FormKit can’t take or check this one for you. The form opens your camera.</p><ul class="dots"><li>Light background, best if white, in good light</li><li>Look straight at the camera</li><li>No cap, mask, or coloured or dark glasses</li><li>No shadow on your face, and no blur</li><li>No webcam? Scan the QR code on the form with your phone.</li></ul></section><section class="sources"><h2>Where these rules come from</h2><ul><li><a href="https://sbi.bank.in/webfiles/uploads/files_2627/08/JA_2026_Detailed_Advt_Eng.pdf" target="_blank" rel="noopener">SBI Clerk notice, CRPD/CR/2026-27/17</a><span>Published August 2026. Rules confirmed against this notice on 29 December 2026.</span></li><li><a href="https://ibpsreg.ibps.in/sbipojun26/uploads/loadpdf.php?file=k7m5p+fQ15e7vNTj0NPa2JucmdWyp5rXppSo3aRx&amp;t=zLjIrOLC1Ni005njxc8%3D" target="_blank" rel="noopener">SBI PO application instructions</a><span>Published June 2026. Rules confirmed against this notice on 29 December 2026.</span></li></ul><p>Rules change with every notice. Compare with your own before you upload. FormKit is not affiliated with any examination authority.</p></section>
+<section class="asked2"><h2>Questions</h2><div><details><summary>Is SBI the same as IBPS?</summary><p>The four pictures have the same limits in the notices FormKit has read. IBPS also asks for a certificate as a PDF. The notices can change separately, so pick the right one above.</p></details><details><summary>Which thumb do I use?</summary><p>The left one. The notice says which finger to use instead if you can’t.</p></details><details><summary>Can I use a photo I already have?</summary><p>If it is recent, in colour and on a light background. The form also takes a live photo, and the two should look like the same person.</p></details><details><summary>Will the form accept my file after this?</summary><p>FormKit can’t promise that. It checks what can be measured. The exam body makes the final decision.</p></details><details><summary>Is my file uploaded?</summary><p>No. The tool runs inside your browser on your own device, and this website has no server that could receive a file.</p></details></div></section>
+<section><h2>Related tools</h2><ul class="next"><li><a class="go" href="resize-photo-to-50kb.html">Resize a photo to 50 KB<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li><li><a class="go" href="ibps-photo-signature-checker.html">IBPS photo and signature checker<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li><li><a class="go" href="signature.html#photo">Clean up a signature<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li><li><a class="go" href="passport-size-photo-maker.html">Passport size photo maker<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li></ul></section></article>
+</main>
+<footer><div class="in">
+  <div class="foot">
+    <div><a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a><p>Photos, signatures and PDFs, ready for any form.</p></div>
+    <div><h2>Common jobs</h2><ul><li><a href="resize-photo-to-20kb.html">Resize a photo to 20 KB</a></li><li><a href="resize-photo-to-50kb.html">Resize a photo to 50 KB</a></li><li><a href="resize-photo-to-100kb.html">Resize a photo to 100 KB</a></li><li><a href="compress-pdf-to-200kb.html">Compress a PDF to 200 KB</a></li><li><a href="compress-pdf-to-500kb.html">Compress a PDF to 500 KB</a></li><li><a href="passport-size-photo-maker.html">Passport size photo maker</a></li><li><a href="signature-background-remover.html">Signature background remover</a></li></ul></div>
+    <div><h2>Exams</h2><ul><li><a href="ibps-photo-signature-checker.html">IBPS photo and signature checker</a></li><li><a href="sbi-document-checker.html">SBI application document checker</a></li><li><a href="ssc-signature.html">SSC signature preparation</a></li><li><a href="railway-signature.html">Railway signature preparation</a></li><li><a href="upsc-document-preparation.html">UPSC document preparation</a></li><li><a href="neet-document-checker.html">NEET document checker</a></li></ul></div>
+    <div><h2>Product</h2><ul><li><a href="photo.html">Photo tools</a></li><li><a href="signature.html">Signature tools</a></li><li><a href="pdf.html">PDF tools</a></li><li><a href="exams.html">Exam requirements</a></li></ul></div>
+    <div><h2>FormKit</h2><ul><li><a href="about.html">About Us</a></li><li><a href="mailto:karthikks1112@gmail.com">Contact</a></li><li><a href="mailto:karthikks1112@gmail.com?subject=FormKit%20website%3A%20a%20problem">Report a problem</a></li><li><a href="https://github.com/karthik-the-legend/play_store_app1" target="_blank" rel="noopener">Source code</a></li></ul></div>
+    <div><h2>Legal and app</h2><ul><li><a href="privacy-policy">Privacy Policy</a></li><li><a href="terms.html">Terms and Conditions</a></li><li><a href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Google Play Store</a></li></ul></div>
+  </div>
+  <p>FormKit is an independent utility platform and is not affiliated with any examination authority.</p>
+  <p>Rules change every year; always compare with your official notice.</p>
+</div></footer>
+</body>
+</html>

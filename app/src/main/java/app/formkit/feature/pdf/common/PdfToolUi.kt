@@ -1,5 +1,6 @@
 package app.formkit.feature.pdf.common
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -66,9 +67,10 @@ fun PdfToolDialogs(
     onDismissPassword: () -> Unit,
     onCancelWork: () -> Unit,
     onDismissProblem: () -> Unit,
+    @DrawableRes art: Int,
 ) {
     if (activity.isProcessing) {
-        ProgressDialog(processingTitle, detail = progressDetail(activity.progress), onCancel = onCancelWork)
+        ProgressDialog(processingTitle, detail = progressDetail(activity.progress), onCancel = onCancelWork, art = art, fraction = progressFraction(activity.progress))
     }
     activity.problem?.let { PdfProblemDialog(it, onDismissProblem) }
     val pdf = activity.passwordFor?.let { id -> pdfs.firstOrNull { it.id == id } }
@@ -84,6 +86,10 @@ fun PdfToolDialogs(
         }
     }
 }
+
+/** Pages or photos done so far. Null for steps that can't be counted. */
+private fun progressFraction(progress: WorkProgress?): Float? =
+    progress?.takeIf { it.stage != ProgressStage.Writing && it.total > 0 }?.let { it.done.toFloat() / it.total }
 
 @Composable
 private fun progressDetail(progress: WorkProgress?): String? = progress?.let {

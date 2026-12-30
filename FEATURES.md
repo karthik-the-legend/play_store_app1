@@ -46,7 +46,7 @@ Makes a photo fit under a size limit without going over it.
 - The result shows before and after, with file size, dimensions and how much smaller it is.
 - If a limit can't be reached, the app says the smallest size it can reach and what to change.
 - **[Next]** Drag the crop to choose which part of the photo stays. In 1.0.4 it always crops from the centre.
-- **[Next]** If a JPEG is under the minimum size, blank data is added to reach it. The picture doesn't change, and the app tells you.
+- **[Next]** If a JPEG is under the minimum size, it is made with more real pixels when the form only prefers a pixel size. If that isn't possible, the app says so. It never adds blank data.
 
 ### Passport photo
 
@@ -120,7 +120,9 @@ Pick the form you're filling, and each file starts with that form's rules alread
 | | Signature | 10–100 KB | None stated | |
 | | Finger and thumb prints | 50–200 KB* | None stated | |
 
-All of these files must be JPG. Certificates, as PDF: IBPS up to 500 KB, Railway up to 400 KB (only for SC and ST candidates who want the free travel pass), NEET 50–300 KB.
+All of these files must be JPG. Certificates, as PDF: IBPS Class 10 certificate up to 500 KB on A4 pages, Railway under 400 KB (only for SC and ST candidates who want the free travel pass), NEET Class 10 certificate and marksheet 50–300 KB each.
+
+The app and the website know 14 notices, each with its own number, date, link and the day it was last confirmed. The two Railway notices were read on 25 December 2026 and could not be opened again on 29 December, and both the app and the website say so.
 
 \* The NEET bulletin gives two different ranges for this file. 50–200 KB fits both.
 
@@ -128,7 +130,7 @@ All of these files must be JPG. Certificates, as PDF: IBPS up to 500 KB, Railway
 
 - **Make it** opens the right tool with the rules filled in.
 - **Check a file** tests a file you already have for size, pixels and real format. It catches a PNG that was only renamed to .jpg.
-- **Result checklist** says whether a finished file meets the rules, might not pass, or doesn't meet them.
+- **Result checklist** marks each rule Pass, Recommended or Must fix.
 - **Progress** shows how many of the form's files are saved on the phone.
 - **Live photo notes:** SSC and Railway take the photo by camera while you apply, so the app offers no photo file for them.
 
@@ -166,57 +168,53 @@ All of these files must be JPG. Certificates, as PDF: IBPS up to 500 KB, Railway
 
 ## 7. The UI, screen by screen
 
-### How the screens connect
+Everything in sections 7 and 8 marked **[Next]** is built and tested but not on Google Play yet. 1.0.4 has a simpler design.
+
+### How the screens connect [Next]
 
 ```text
-First launch:  Onboarding (3 pages) ──► Home
+First launch:  Welcome (3 pages) ──► Home
 
-Home ──► Tool ──► Adjust ──► Result ──► Save / Share / Do another
-  ├────► Exam form ──► Tool, with rules filled in      [Next]
-  ├────► Recent files
-  └────► Settings
+Five tabs:   Home      Exams      Tools      Files      Settings
+              │          │          │          └─► Open, share, check again, delete
+              │          │          └─► Any of the 9 tools
+              │          └─► Exam form ──► Tool, with rules filled in
+              └─► Check a file ──► Fix this file ──► Tool, with rule and file
+
+Tool ──► Adjust ──► Result ──► Save / Share / Do another
 ```
 
-### Onboarding
+### Welcome
 
-Three pages with drawn illustrations, plus Skip, Next and Get started:
+Three pages with 3D pictures, plus Skip, Next and Get started.
 
-1. Hit every upload limit
-2. Photos and signatures, form-ready
-3. Private by design
+### Home [Next]
 
-### Home
+Search for a tool or exam, your exam forms, checking a file against an exam, the most-used tools, and your latest files.
 
-```text
-┌──────────────────────────────────┐
-│ FormKit                    ↺  ⚙ │  Recent files, Settings
-│                                  │
-│ Get your files form-ready        │  Large headline
-│ Photos, signatures and PDFs…     │
-│ (🔒 Works offline · Files never  │  Privacy badge
-│     leave your phone)            │
-│                                  │
-│ Which form are you filling?      │  [Next]
-│ [IBPS] [SBI] [SSC] [Railway] →   │  Swipe sideways
-│                                  │
-│ Photos & signatures              │
-│ ┌──────────────────────────────┐ │
-│ │ Resize to exact KB  Most used│ │  Wide indigo card
-│ └──────────────────────────────┘ │
-│ [Passport photo] [Signature    ] │
-│                                  │
-│ PDF tools                        │
-│ [Images to PDF ] [Scan to PDF  ] │  Two columns of cards
-│ [Compress PDF  ] [Merge PDFs   ] │
-│ [Split PDF     ] [PDF to images] │
-└──────────────────────────────────┘
-```
+### Exams and Tools [Next]
 
-Each card has an icon tile, a name and a one-line description. In 1.0.4 the indigo card sits directly under the badge and there is no form row.
+- **Exams:** search by exam or notice number, or pick IBPS, SBI, SSC, Railway, UPSC or NEET. Each shows how many of its files are ready.
+- **Tools:** all nine, grouped into photo, signature and PDF.
+
+### Check a file [Next]
+
+Pick an exam, a document and a file. Each rule shows **Pass**, **Recommended** or **Must fix** with an icon and words, never colour alone. **Fix this file** opens the right tool with the rule and that file already in place.
 
 ### Exam form screen [Next]
 
-One card lists every file the form needs. Each row has a small drawing in the file's real shape, its rules in indigo, a short tip, and the buttons **Make it** and **Check a file**. Below it are the live photo note and the notice the rules came from.
+A place to prepare the whole set:
+
+1. Pick your notice. It shows its number, its date, and when the rules were last confirmed.
+2. The top line counts progress, such as "3 of 4 upload files prepared". Manual review and the live photo are counted apart.
+3. Each document has one status: **Pending**, **Checking**, **Needs correction**, **Manual review required**, **Technical checks passed**, **Live capture required** or **Saved**.
+4. **Prepare** makes the file, **Check a file** measures one you have, and **Fix this file** opens the right tool with that same file. Every problem says what was found, what the notice wants and what to do.
+5. The saved file is measured again, and then you tick off what only a person can see. Ticks are kept for that file only.
+6. **Add another certificate** if your notice asks for one, and **Save as a ZIP** when you're done.
+
+It never says an application is complete or will be accepted.
+
+The website does the same on one page, `exams.html`, and makes the corrections there too. It keeps files only in the open tab.
 
 ### Tool screens
 
@@ -252,34 +250,34 @@ Built with Kotlin, Jetpack Compose and Material 3. There is one accent colour, a
 
 | Role | Light | Dark |
 |---|---|---|
-| Accent (indigo) | `#3F3CBB` | `#BFBDFF` |
-| Accent container | `#E3E1FF` | `#34309E` |
-| Page | `#F5F5FA` | `#121318` |
-| Card | `#FFFFFF` | `#1B1B21` |
-| Main text | `#1B1B21` | `#E4E1E9` |
-| Secondary text | `#47464F` | `#C8C5D0` |
-| Error | `#BA1A1A` | `#FFB4AB` |
+| Accent (indigo) | `#4F46E5` | `#A8A2FF` |
+| Accent container | `#EEEDFF` | `#2B2A5C` |
+| Page | `#F7F8FC` | `#0C0F18` |
+| Card | `#FFFFFF` | `#151A27` |
+| Main text | `#111827` | `#F7F8FC` |
+| Secondary text | `#596579` | `#A8B3C7` |
+| Error | `#CF3045` | `#FF7585` |
 
-1.0.4 uses the same indigo with slightly different page and card shades.
+A unit test holds every text colour to at least 4.5:1 contrast, in both themes.
 
 ### Type [Next]
 
-Typeface: **Anek**, an open-source family designed in India. 1.0.4 uses the phone's own font.
+Three open-source typefaces: **Plus Jakarta Sans** for headings, **Inter** for text and **IBM Plex Mono** for sizes and pixels. 1.0.4 uses the phone's own font.
 
 | Style | Size | Used for |
 |---|---|---|
-| Display | 30 sp | The headline on Home |
-| Headline | 22 sp | What a screen is for |
-| Title | 18 / 16 sp | Sections, cards and rows |
-| Body | 16 / 15 / 13 sp | Reading text and help |
-| Label | 15 / 13 / 12 sp | Buttons, chips and badges |
+| Display | 28 to 36 sp | Welcome, Home and a result's size |
+| Headline | 26 sp | What a screen is for |
+| Title | 20 / 17 / 16 sp | Sections, tools and rows |
+| Body | 16 / 15 / 14 sp | Reading text and help |
+| Label | 16 / 14 / 12 sp | Buttons, chips and tabs |
 
 ### Shape, spacing and motion
 
 - **Corners:** 12 dp for buttons, 16 dp for cards.
 - **Spacing:** steps of 4, 8, 16, 24, 32 and 48 dp.
 - **Icons:** the app's own line icons, plus standard ones for back, history and settings.
-- **Illustrations:** drawn in code, so they follow the light and dark themes.
+- **Illustrations [Next]:** one set of soft 3D pictures, shared with the website.
 - **Motion in 1.0.4:** screens slide slightly and fade over 300 ms.
 - **Motion [Next], "Spring cards":** a tapped card grows into its screen and shrinks back. Cards and main
   buttons give under the finger. The marker in a row of choices slides to the new one. Progress opens
@@ -311,9 +309,11 @@ Typeface: **Anek**, an open-source family designed in India. 1.0.4 uses the phon
 | Crop when resizing | From the centre | Drag to choose |
 | Full-screen zoom on photos, signatures and scans | No | Yes |
 | Name and date strip on photos | No | Yes |
-| Reaching a minimum JPEG size | Explains why it can't | Fills up to it |
+| Reaching a minimum JPEG size | Explains why it can't | Uses more real pixels when the form allows it, else explains |
+| Undo for signatures and touch-ups | Undo only | Undo and redo |
+| Open-source licences in the app | No | Yes |
 | PDFs at small size limits | Standard | Sharper pictures |
-| Look | Phone's font | Anek font, white cards on a tinted page |
+| Look | Phone's font | New design with five tabs and 3D pictures, shared with the website |
 
 ---
 

@@ -1,9 +1,9 @@
 import {$, baseName, el, intake, later, Notice, pause, px, save, size, t, tabs} from './ui.js';
-import {canvas, fit, open, scaled, sheet, withDpi} from './image.js';
-import {handedOver, limits, number, outcome, put, ruleFor, wire, wrong} from './form.js';
+import {canvas, finest, fit, open, scaled, sheet, verify, withDpi} from './image.js';
+import {afterwards, handedOver, limits, number, outcome, preset, put, ruleFor, wire, wrong} from './form.js';
 
 const MM = 300 / 25.4, GUIDE = {'35x45': [4 / 45, 38 / 45], '50.8x50.8': [.096, .69], '51x51': [.096, .69]};
-let forced, tool, photo, cut, view, made, name, turn = 0, url, fixedName;
+let rule, forced, tool, photo, cut, view, made, name, turn = 0, url, fixedName;
 
 const printed = () => tool === 'passport' || tool === 'sheet';
 const chosen = n => document.querySelector(`[name=${n}]:checked`).value;
@@ -23,16 +23,18 @@ function region(w, h) {
   view.x = hold(view.x, wide, W); view.y = hold(view.y, tall, H);
   return [view.x - wide / 2, view.y - tall / 2, wide, tall];
 }
-function paint(w, h) {
+/** quick is for the preview. A file to save is drawn again from the photo itself, with the finest scaling. */
+function paint(w, h, quick) {
   const c = canvas(w, h), g = c.getContext('2d'), bg = backdrop(), from = cut && bg !== 'keep' ? cut : photo.canvas, [x, y, sw, sh] = region(w, h);
   if (bg !== 'clear' || format() === 'jpg') { g.fillStyle = bg.startsWith('#') ? bg : '#fff'; if (bg !== 'keep' || format() === 'jpg') g.fillRect(0, 0, w, h); }
   // Moved past the photo's edge, only the part that exists is drawn and the backdrop fills the rest.
   const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(from.width, x + sw), y1 = Math.min(from.height, y + sh), k = w / sw;
-  if (x1 > x0 && y1 > y0) g.drawImage(scaled(from, x0, y0, x1 - x0, y1 - y0, canvas((x1 - x0) * k, (y1 - y0) * k)), (x0 - x) * k, (y0 - y) * k, (x1 - x0) * k, (y1 - y0) * k);
+  // Placed on whole pixels, so nothing softens it a second time.
+  if (x1 > x0 && y1 > y0) g.drawImage((quick ? scaled : finest)(from, x0, y0, x1 - x0, y1 - y0, canvas((x1 - x0) * k, (y1 - y0) * k), true), Math.round((x0 - x) * k), Math.round((y0 - y) * k));
   return c;
 }
-function printSheet(w, h, count) {
-  const s = sheet(w, h, count), c = canvas(s.w, s.h), g = c.getContext('2d'), one = paint(w, h);
+function printSheet(w, h, count, quick) {
+  const s = sheet(w, h, count), c = canvas(s.w, s.h), g = c.getContext('2d'), one = paint(w, h, quick);
   g.fillStyle = '#fff'; g.fillRect(0, 0, s.w, s.h);
   g.strokeStyle = '#c4c4cc';
   for (const [x, y] of s.slots) { g.drawImage(one, x, y); g.strokeRect(x + .5, y + .5, w - 1, h - 1); }
@@ -42,7 +44,7 @@ function printSheet(w, h, count) {
 function preview() {
   if (!photo) return;
   const [w, h] = shape(), s = Math.min(1, 900 / Math.max(w, h));
-  const c = tool === 'sheet' ? printSheet(w, h, +$('count').value) : paint(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
+  const c = tool === 'sheet' ? printSheet(w, h, +$('count').value, true) : paint(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)), true);
   $('view').width = c.width; $('view').height = c.height; $('view').getContext('2d').drawImage(c, 0, 0);
   $('frame').style.setProperty('--ratio', c.width / c.height);
   $('frame').classList.toggle('clear', backdrop() === 'clear' && !!cut);
@@ -61,21 +63,24 @@ async function make() {
     const [w, h] = shape(), {max, min} = tool === 'sheet' ? {max: Infinity, min: 0} : limits();
     if (number('min') && max < Infinity && min > max) throw new Notice(t('The smallest size must be below the limit.'));
     if (tool === 'compress' && max === Infinity) { $('after').textContent = t('Set a file size limit'); return; }
-    let out, dims;
+    let out, dims, note = '';
     if (tool === 'sheet') {
       const c = printSheet(w, h, +$('count').value);
       out = await fit(() => c, c.width, c.height, {});
-      out.blob = await withDpi(out.blob, 300); dims = t('4×6 inch, 300 dpi');
+      out.blob = await withDpi(out.blob, 300); await verify(out.blob, 'jpg', out.w, out.h, {drawn: c}); dims = t('4×6 inch, 300 dpi');
       if (chosen('as') === 'pdf') {
         const {PDFDocument} = await (await import('./pdfs.js')).lib(), doc = await PDFDocument.create(), size = [c.width * .24, c.height * .24];
         doc.addPage(size).drawImage(await doc.embedJpg(await out.blob.arrayBuffer()), {x: 0, y: 0, width: size[0], height: size[1]});
         out.shown = out.blob; out.blob = new Blob([await doc.save()], {type: 'application/pdf'});
       }
     } else {
-      out = await fit(paint, w, h, {format: format(), max, min, exact: tool === 'resize' || tool === 'passport' || (tool === 'compress' && $('exact').checked), stop});
+      out = await fit((cw, ch) => paint(cw, ch), w, h, {format: format(), max, min, pick: true, exact: tool === 'resize' || tool === 'passport' || (tool === 'compress' && $('exact').checked), stop,
+        // Typed or printed sizes are kept, unless the notice only prefers its size. Then the same shape, larger, is the honest way up to its minimum.
+        growTo: tool === 'compress' ? [w * 3, h * 3] : tool === 'resize' && rule?.px?.preferred ? [w * 3, h * 3] : tool === 'resize' && rule && !rule.px ? [w * 3, h * 3] : null});
       if (!out) return;
-      if (tool === 'passport' && format() === 'jpg') out.blob = await withDpi(out.blob, 300);
+      if (tool === 'passport' && format() === 'jpg') { out.blob = await withDpi(out.blob, 300); await verify(out.blob, 'jpg', out.w, out.h, {max, min, drawn: out.drawn}); }
       dims = `${px(out.w, out.h)} px`;
+      if (out.enlarged) note = t('Made larger in the same shape to reach the smallest size. No blank data was added.');
     }
     if (stop()) return;
     made = out.blob;
@@ -86,7 +91,8 @@ async function make() {
     if (stop()) return;
     img.hidden = false;
     $('after').textContent = `${dims}, ${size(made.size)}`;
-    if (tool === 'resize' && (out.w > photo.w || out.h > photo.h)) $('after').append(el('small', {}, t('Bigger than the original, so it may look soft.')));
+    if (note) $('after').append(el('small', {}, note));
+    else if (tool === 'resize' && (out.w > photo.w || out.h > photo.h)) $('after').append(el('small', {}, t('Bigger than the original, so it may look soft.')));
     outcome(made, dims, max, number('min') ? min : 0, photo.size);
   } catch (e) { if (!stop()) { wrong(e); $('after').textContent = '–'; } }
 }
@@ -170,11 +176,13 @@ frame.onkeydown = e => {
 };
 $('zoom').oninput = () => zoomTo($('zoom').value / 100);
 
-const rule = await ruleFor().catch(() => null);
-if (rule) {
+rule = await ruleFor().catch(() => null);
+function filled() {
   fixedName = rule.id; put('kb', rule.max); put('min', rule.min); $('lock').checked = false; $('format').value = rule.format;
   if (rule.px) { put('w', rule.px.make[0]); put('h', rule.px.make[1]); }
 }
+const given = () => { if (preset.kb) put('kb', preset.kb); if (preset.bg) document.querySelector(`[name=bg][value="${preset.bg}"]`).checked = true; };
+rule ? filled() : given();
 tabs(now => {
   tool = now;
   $('zoombox').hidden = tool === 'sheet';
@@ -182,5 +190,9 @@ tabs(now => {
   if ((tool === 'background' || tool === 'passport') && chosen('bg') === 'keep' && tool === 'background') { document.querySelector('[name=bg][value="#ffffff"]').checked = true; }
   seeThrough();
   if (photo) update();
+});
+afterwards({
+  reset() { forced = false; if (rule) filled(); else if (photo) { put('w', photo.canvas.width); put('h', photo.canvas.height); } if (tool === 'compress' && !rule) put('kb', 50); if (!rule) given(); if (tool === 'background') document.querySelector('[name=bg][value="#ffffff"]').checked = true; $('colour').hidden = true; counts(); if (photo) { view = {x: photo.canvas.width / 2, y: photo.canvas.height / 2, zoom: 1}; $('zoom').value = 100; update(); } },
+  fresh() { turn++; photo = cut = made = null; $('work').hidden = true; $('drop').hidden = false; },
 });
 handedOver(take);

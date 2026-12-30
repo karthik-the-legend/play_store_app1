@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- Written by docs/_src/build.mjs. Change it there. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signature background remover: clear PNG from a photo | FormKit</title>
+<meta name="description" content="Turn a photo of your signature into clean ink on a transparent background. Ruled lines and shadows come out. Runs in your browser.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0f18" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://karthik-the-legend.github.io/play_store_app1/signature-background-remover.html">
+<meta property="og:title" content="Signature background remover: clear PNG from a photo | FormKit">
+<meta property="og:description" content="Turn a photo of your signature into clean ink on a transparent background. Ruled lines and shadows come out. Runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://karthik-the-legend.github.io/play_store_app1/signature-background-remover.html">
+<meta property="og:image" content="https://karthik-the-legend.github.io/play_store_app1/store-assets/feature-graphic-1024x500.png">
+<link rel="icon" href="site/icon.png">
+<link rel="preload" href="site/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/inter.woff2" as="font" type="font/woff2" crossorigin>
+<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
+<link rel="stylesheet" href="site/site.css">
+<link rel="stylesheet" href="site/landing.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Signature background remover","url":"https://karthik-the-legend.github.io/play_store_app1/signature-background-remover.html","description":"Turn a photo of your signature into clean ink on a transparent background. Ruled lines and shadows come out. Runs in your browser.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"inLanguage":"en"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://karthik-the-legend.github.io/play_store_app1/"},{"@type":"ListItem","position":2,"name":"Signature tools","item":"https://karthik-the-legend.github.io/play_store_app1/signature.html"},{"@type":"ListItem","position":3,"name":"Signature background remover","item":"https://karthik-the-legend.github.io/play_store_app1/signature-background-remover.html"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Which pen works best?","acceptedAnswer":{"@type":"Answer","text":"A black or dark blue pen on plain white paper. Pencil and light colours may come out broken."}},{"@type":"Question","name":"Why is my blue ink black in the result?","acceptedAnswer":{"@type":"Answer","text":"The tool keeps the shape of the strokes and draws them in black, which is what most forms ask for."}},{"@type":"Question","name":"Is it safe to put my signature here?","acceptedAnswer":{"@type":"Answer","text":"The photo is opened by your own browser and never sent anywhere. Close the tab and it’s gone. Be careful where you share the finished file."}},{"@type":"Question","name":"Can I sign on the screen instead?","acceptedAnswer":{"@type":"Answer","text":"Yes, with the drawing tool. Some exam notices ask for ink on paper, so read yours first."}}]}]}</script>
+<link rel="modulepreload" href="site/image.js">
+<link rel="modulepreload" href="site/check.js">
+<link rel="modulepreload" href="site/pixels.js">
+<link rel="modulepreload" href="site/ink.js">
+<link rel="modulepreload" href="site/form.js">
+<script type="module" src="site/ui.js"></script>
+<script type="module" src="site/signature.js"></script>
+</head>
+<body class="working">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="in">
+  <a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a>
+  <nav aria-label="Main"><a href="./">Home</a><a href="photo.html">Photo tools</a><a href="signature.html">Signature tools</a><a href="pdf.html">PDF tools</a><a href="exams.html">Exam requirements</a><a href="about.html">About</a></nav>
+  <a class="btn small" href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Download App</a>
+  <button class="menu" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="site/icons.svg#menu"/></svg></button>
+</div></header>
+<dialog class="drawer" aria-label="Menu">
+  <header><a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a><button class="tap" type="button" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="site/icons.svg#x"/></svg></button></header>
+  <nav aria-label="Main"><a href="./">Home</a>
+  <details><summary>Photo tools</summary><a href="photo.html#resize"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scaling"/></svg>Resize Photo</a><a href="photo.html#compress"><svg class="i" aria-hidden="true"><use href="site/icons.svg#minimize-2"/></svg>Compress Photo</a><a href="photo.html#passport"><svg class="i" aria-hidden="true"><use href="site/icons.svg#id-card"/></svg>Passport Size Photo</a><a href="photo.html#background"><svg class="i" aria-hidden="true"><use href="site/icons.svg#paint-bucket"/></svg>Change Photo Background</a><a href="photo.html#sheet"><svg class="i" aria-hidden="true"><use href="site/icons.svg#layout-grid"/></svg>4×6 Print Sheet</a></details>
+  <details><summary>Signature tools</summary><a href="signature.html#photo"><svg class="i" aria-hidden="true"><use href="site/icons.svg#signature"/></svg>Signature Maker</a><a href="signature.html#remove"><svg class="i" aria-hidden="true"><use href="site/icons.svg#eraser"/></svg>Signature Background Remover</a><a href="signature.html#draw"><svg class="i" aria-hidden="true"><use href="site/icons.svg#pen-line"/></svg>Draw Signature</a></details>
+  <details><summary>PDF tools</summary><a href="pdf.html#compress"><svg class="i" aria-hidden="true"><use href="site/icons.svg#minimize-2"/></svg>Compress PDF</a><a href="pdf.html#merge"><svg class="i" aria-hidden="true"><use href="site/icons.svg#files"/></svg>Merge PDF</a><a href="pdf.html#split"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scissors"/></svg>Split PDF</a><a href="pdf.html#images"><svg class="i" aria-hidden="true"><use href="site/icons.svg#file-image"/></svg>Image to PDF</a><a href="pdf.html#pictures"><svg class="i" aria-hidden="true"><use href="site/icons.svg#images"/></svg>PDF to Images</a><a href="pdf.html#scan"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scan-line"/></svg>Scan Documents</a></details>
+  <a href="exams.html">Exam requirements</a><a href="about.html">About</a></nav>
+  <footer><a class="btn" href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="site/icons.svg#smartphone"/></svg>Download Android App</a></footer>
+</dialog>
+<noscript><p class="noscript">This page needs JavaScript, because your files are prepared in this browser and not on a server. Turn it on, then reload the page.</p></noscript>
+<main id="main">
+<div class="desk signature" data-set='{}' data-tool="remove"><nav class="crumbs" aria-label="You are here"><ol><li><a href="./">Home</a></li><li><a href="signature.html">Signature tools</a></li><li><span aria-current="page">Signature background remover</span></li></ol></nav>
+<div class="heads"><h1>Signature background remover</h1><p>Choose a photo of your signature. The paper disappears and only the ink stays.</p></div><div class="rule" id="rule" hidden></div>
+<div class="bench">
+  <details class="panel" id="settings" open><summary>Settings</summary><form id="panel" aria-label="Settings"><div data-for="photo remove"><label class="range"><span>Ink strength</span><input type="range" id="ink" min="0" max="100" value="50"></label><p class="hint">Raise it if thin strokes are missing. Lower it if marks from the paper show.</p></div>
+    <div data-for="draw"><label class="range"><span>Pen thickness</span><input type="range" id="nib" min="2" max="12" value="5"></label></div>
+    <fieldset class="pick" ><legend>Background</legend><label><input type="radio" name="bg" value="white" checked><span>White</span></label><label><input type="radio" name="bg" value="clear"><span>Transparent</span></label></fieldset>
+    <div class="pair"><label class="field"><span>Width</span><span class="unit"><input id="w" type="text" inputmode="numeric" autocomplete="off" placeholder="Auto"><i>px</i></span></label><label class="field"><span>Height</span><span class="unit"><input id="h" type="text" inputmode="numeric" autocomplete="off" placeholder="Auto"><i>px</i></span></label></div>
+    <div><label class="field"><span>File size limit</span><span class="unit"><input id="kb" type="text" inputmode="numeric" autocomplete="off" ><i>KB</i></span></label><div class="chips" data-target="kb"><button type="button" data-value="20">20 KB</button><button type="button" data-value="50">50 KB</button><button type="button" data-value="100">100 KB</button><button type="button" data-value="">No limit</button></div></div>
+    <details class="more" data-more><summary>More settings</summary><div><label class="field"><span>Smallest size allowed, if your form has one</span><span class="unit"><input id="min" type="text" inputmode="numeric" autocomplete="off" ><i>KB</i></span></label>
+    <label class="field"><span>Output format</span><select id="format"><option value="jpg">JPG</option><option value="png">PNG</option></select></label></div></details>
+  <button class="plain" type="button" id="defaults"><svg class="i" aria-hidden="true"><use href="site/icons.svg#undo-2"/></svg>Reset settings</button></form></details>
+  <section class="stage" id="stage" aria-label="Preview">
+    <div data-for="photo remove"><div class="drop" id="drop"><div><img class="pic" src="site/art/signature.webp" alt="" width="112" height="112" loading="lazy"><b id="drop-title">Drop a photo of your signature</b><p id="drop-text">Black pen on plain white paper works best</p><button class="btn" type="button" id="choose"><svg class="i" aria-hidden="true"><use href="site/icons.svg#plus"/></svg><span id="choose-text">Select file</span></button><button class="btn line" type="button" id="snap"><svg class="i" aria-hidden="true"><use href="site/icons.svg#camera"/></svg>Use the camera</button><input type="file" id="camera" accept="image/*" capture="environment" hidden><input type="file" id="file" accept="image/*" hidden><small><svg class="i" aria-hidden="true"><use href="site/icons.svg#lock"/></svg>Your file stays on this device.</small></div></div></div>
+    <div class="work" id="work" hidden><p class="hint">Move the corners so only the signature is inside.</p><div class="crop" id="crop"></div><button class="plain" type="button" id="again"><svg class="i" aria-hidden="true"><use href="site/icons.svg#image"/></svg>Change photo</button></div>
+    <div data-for="draw"><div class="pad" id="pad"><canvas id="ink-pad" aria-label="Sign here with a finger, pen or mouse"></canvas><span>Sign here</span></div><div class="under"><button class="plain" type="button" id="undo" disabled><svg class="i" aria-hidden="true"><use href="site/icons.svg#undo-2"/></svg>Undo</button><button class="plain flip" type="button" id="redo" disabled><svg class="i" aria-hidden="true"><use href="site/icons.svg#undo-2"/></svg>Redo</button><button class="plain" type="button" id="wipe" disabled><svg class="i" aria-hidden="true"><use href="site/icons.svg#trash-2"/></svg>Clear</button></div></div>
+    <figure class="done" id="done" hidden><img id="result" alt="The finished signature"><figcaption id="after"></figcaption></figure>
+    <p class="wrong" id="wrong" role="alert"></p>
+  </section>
+  <div class="saver"><div id="outcome" role="status"></div><button class="btn" type="button" id="save" disabled><svg class="i" aria-hidden="true"><use href="site/icons.svg#download"/></svg><span id="save-text">Download</span></button><button class="btn line" type="button" id="another" hidden><svg class="i" aria-hidden="true"><use href="site/icons.svg#plus"/></svg>Start another</button></div>
+</div></div>
+<article class="after"><section><h2>Before and after</h2><div class="pairs"><figure><img src="site/sign-paper.webp" alt="A signature on ruled, shaded paper" width="840" height="400" loading="lazy"><figcaption>Photo of paper</figcaption></figure><figure class="clear"><img src="site/sign-clean.webp" alt="The same signature as black ink without the paper" width="840" height="400" loading="lazy"><figcaption>Only the ink</figcaption></figure></div><p>A made-up signature on ruled paper, cleaned with this tool’s normal settings.</p></section>
+<section><h2>Transparent or white?</h2><p>Use a transparent PNG to place your signature on a letter or a PDF. Exam and job forms nearly always want a JPG on white, because a JPG can’t be transparent. Switch the background to white and set the KB your form gives.</p></section>
+<section><h2>If the result isn’t clean</h2><ul class="dots"><li>Thin strokes are missing: raise the ink strength.</li><li>Marks from the paper show: lower it, or move the corners closer to the signature.</li><li>The photo is blurred: take it again. No setting can bring back strokes that the camera missed.</li></ul></section>
+<section class="asked2"><h2>Questions</h2><div><details><summary>Which pen works best?</summary><p>A black or dark blue pen on plain white paper. Pencil and light colours may come out broken.</p></details><details><summary>Why is my blue ink black in the result?</summary><p>The tool keeps the shape of the strokes and draws them in black, which is what most forms ask for.</p></details><details><summary>Is it safe to put my signature here?</summary><p>The photo is opened by your own browser and never sent anywhere. Close the tab and it’s gone. Be careful where you share the finished file.</p></details><details><summary>Can I sign on the screen instead?</summary><p>Yes, with the drawing tool. Some exam notices ask for ink on paper, so read yours first.</p></details></div></section>
+<section><h2>Related tools</h2><ul class="next"><li><a class="go" href="signature.html#photo">Clean up a signature<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li><li><a class="go" href="signature.html#draw">Draw a signature<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li><li><a class="go" href="ssc-signature.html">SSC signature preparation<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li><li><a class="go" href="upsc-document-preparation.html">UPSC document preparation<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li></ul></section></article>
+</main>
+<footer><div class="in">
+  <div class="foot">
+    <div><a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a><p>Photos, signatures and PDFs, ready for any form.</p></div>
+    <div><h2>Common jobs</h2><ul><li><a href="resize-photo-to-20kb.html">Resize a photo to 20 KB</a></li><li><a href="resize-photo-to-50kb.html">Resize a photo to 50 KB</a></li><li><a href="resize-photo-to-100kb.html">Resize a photo to 100 KB</a></li><li><a href="compress-pdf-to-200kb.html">Compress a PDF to 200 KB</a></li><li><a href="compress-pdf-to-500kb.html">Compress a PDF to 500 KB</a></li><li><a href="passport-size-photo-maker.html">Passport size photo maker</a></li><li><a href="signature-background-remover.html">Signature background remover</a></li></ul></div>
+    <div><h2>Exams</h2><ul><li><a href="ibps-photo-signature-checker.html">IBPS photo and signature checker</a></li><li><a href="sbi-document-checker.html">SBI application document checker</a></li><li><a href="ssc-signature.html">SSC signature preparation</a></li><li><a href="railway-signature.html">Railway signature preparation</a></li><li><a href="upsc-document-preparation.html">UPSC document preparation</a></li><li><a href="neet-document-checker.html">NEET document checker</a></li></ul></div>
+    <div><h2>Product</h2><ul><li><a href="photo.html">Photo tools</a></li><li><a href="signature.html">Signature tools</a></li><li><a href="pdf.html">PDF tools</a></li><li><a href="exams.html">Exam requirements</a></li></ul></div>
+    <div><h2>FormKit</h2><ul><li><a href="about.html">About Us</a></li><li><a href="mailto:karthikks1112@gmail.com">Contact</a></li><li><a href="mailto:karthikks1112@gmail.com?subject=FormKit%20website%3A%20a%20problem">Report a problem</a></li><li><a href="https://github.com/karthik-the-legend/play_store_app1" target="_blank" rel="noopener">Source code</a></li></ul></div>
+    <div><h2>Legal and app</h2><ul><li><a href="privacy-policy">Privacy Policy</a></li><li><a href="terms.html">Terms and Conditions</a></li><li><a href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Google Play Store</a></li></ul></div>
+  </div>
+  <p>FormKit is an independent utility platform and is not affiliated with any examination authority.</p>
+  <p>Rules change every year; always compare with your official notice.</p>
+</div></footer>
+</body>
+</html>

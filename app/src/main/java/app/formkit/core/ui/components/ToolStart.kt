@@ -30,6 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.formkit.core.ui.theme.Spacing
@@ -64,7 +66,7 @@ fun SecondaryButton(
 @Composable
 fun ToolStartScreen(
     title: String,
-    @DrawableRes icon: Int,
+    @DrawableRes art: Int,
     heading: String,
     body: String,
     isLoading: Boolean,
@@ -96,24 +98,24 @@ fun ToolStartScreen(
                     .padding(horizontal = Spacing.large, vertical = Spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(Spacing.large),
             ) {
-                ToolHero(icon, heading, body)
+                ToolHero(art, heading, body)
                 content()
             }
         }
     }
 }
 
-/** The tool's icon, a one-line promise and how it works. */
+/** The tool's picture, a one-line promise and how it works. */
 @Composable
-private fun ToolHero(@DrawableRes icon: Int, heading: String, body: String) {
+private fun ToolHero(@DrawableRes art: Int, heading: String, body: String) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-        ToolIcon(icon, size = 56)
-        Text(heading, style = MaterialTheme.typography.headlineSmall)
+        Art(art, 144.dp, Modifier.align(Alignment.CenterHorizontally))
+        Text(heading, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
-/** The indigo tile every tool's icon sits on: on Home, at the top of each tool, and in option rows. */
+/** The indigo tile an icon sits on in option rows. */
 @Composable
 fun ToolIcon(@DrawableRes icon: Int, size: Int = 48) {
     Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {

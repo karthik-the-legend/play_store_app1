@@ -4,26 +4,20 @@
 
     <!-- Shared -->
     <string name="cd_back">Back</string>
-    <string name="size_kb">%1$d KB</string>
 
     <!-- Home -->
-    <string name="home_headline">Get your files form-ready</string>
-    <string name="home_subtitle">Photos, signatures and PDFs, sized exactly the way online forms want them.</string>
-    <string name="home_privacy_badge">Works offline · Files never leave your phone</string>
-    <string name="home_section_forms">Which form are you filling?</string>
-    <string name="home_section_photos">Photos &amp; signatures</string>
+    <string name="home_headline">What would you like to prepare?</string>
+    <string name="home_privacy_badge">Files stay on this phone</string>
+    <string name="home_section_photos">Photos</string>
     <string name="home_section_pdf">PDF tools</string>
-    <string name="home_featured_label">Most used</string>
-    <string name="cd_recent_files">Recent files</string>
-    <string name="cd_settings">Settings</string>
 
     <!-- Tools -->
-    <string name="tool_resize_title">Resize to exact KB</string>
-    <string name="tool_resize_desc">Hit any upload limit, like 20 KB or 50 KB, without going over</string>
+    <string name="tool_resize_title">Resize photo</string>
+    <string name="tool_resize_desc">Reach a limit like 20 KB or 50 KB</string>
     <string name="tool_passport_title">Passport photo</string>
     <string name="tool_passport_desc">Right size, clean background</string>
     <string name="tool_signature_title">Signature</string>
-    <string name="tool_signature_desc">Clean up, crop or draw your sign</string>
+    <string name="tool_signature_desc">Clean up a photo of it, or draw it</string>
     <string name="tool_images_to_pdf_title">Images to PDF</string>
     <string name="tool_images_to_pdf_desc">Combine photos into one PDF</string>
     <string name="tool_compress_pdf_title">Compress PDF</string>
@@ -38,33 +32,23 @@
     <!-- Exam forms. Names of exams and bodies stay as people know them. -->
     <string name="form_ibps" translatable="false">IBPS</string>
     <string name="form_ibps_covers">Bank PO, Clerk and RRB posts</string>
-    <string name="form_ibps_basis">IBPS CRP CSA-XVI notice, 1 August 2026</string>
     <string name="form_sbi" translatable="false">SBI</string>
     <string name="form_sbi_covers">PO and Clerk posts</string>
-    <string name="form_sbi_basis">SBI Clerk notice CRPD/CR/2026-27/17, August 2026</string>
     <string name="form_ssc" translatable="false">SSC</string>
     <string name="form_ssc_covers">CGL, CHSL, CPO and more</string>
-    <string name="form_ssc_basis">SSC CGL notice, 21 May 2026</string>
     <string name="form_rrb" translatable="false">Railway</string>
     <string name="form_rrb_covers">RRB NTPC, ALP and more</string>
-    <string name="form_rrb_basis">RRB NTPC notice CEN 06/2026, 7 October 2026</string>
     <string name="form_upsc" translatable="false">UPSC</string>
     <string name="form_upsc_covers">Civil Services and others</string>
-    <string name="form_upsc_basis">UPSC photo and signature instructions, February 2026</string>
     <string name="form_neet" translatable="false">NEET UG</string>
     <string name="form_neet_covers">Medical entrance, by NTA</string>
-    <string name="form_neet_basis">NEET UG 2026 bulletin, February 2026</string>
     <string name="form_file_photo">Photo</string>
     <string name="form_file_signature">Signature</string>
     <string name="form_file_thumb">Left thumb print</string>
     <string name="form_file_declaration">Handwritten declaration</string>
     <string name="form_file_impressions">Finger and thumb prints</string>
-    <string name="form_documents_title">Certificates, as PDF</string>
     <string name="form_documents_up_to">up to %1$d KB · PDF</string>
     <string name="form_documents_range">%1$d–%2$d KB · PDF</string>
-    <string name="form_documents_ibps">Your 10th class certificate on an A4 page, and any other certificate the notice asks you for.</string>
-    <string name="form_documents_rrb">Only for SC and ST candidates who want the free travel pass. The notice says less than 400 KB.</string>
-    <string name="form_documents_neet">Class 10 certificate and marksheet, and category or disability certificates if they apply to you.</string>
     <string name="form_tip_photo">Recent and in colour, against a plain light background. No cap or dark glasses.</string>
     <string name="form_tip_photo_upsc">Plain white background, with your face filling about three quarters of the photo. Avoid filters and edits.</string>
     <string name="form_tip_photo_neet">Recent, on a white background, with your face and both ears clear.</string>
@@ -80,8 +64,7 @@
         <item quantity="one">%1$d file to upload</item>
         <item quantity="other">%1$d files to upload</item>
     </plurals>
-    <string name="form_progress">%1$d of %2$d saved on this phone</string>
-    <string name="form_all_ready">Everything is ready</string>
+    <string name="form_progress">%1$d of %2$d files saved on this phone</string>
     <string name="form_rule_kb">%1$d–%2$d KB</string>
     <string name="form_rule_px">%1$s px</string>
     <string name="form_rule_px_at_least">at least %1$s px</string>
@@ -89,27 +72,14 @@
     <string name="form_rule_px_square">%1$d–%2$d px a side</string>
     <string name="form_rules_two">%1$s ·\u00A0JPG</string>
     <string name="form_rules_three">%1$s · %2$s ·\u00A0JPG</string>
-    <string name="form_make">Make it</string>
-    <string name="form_make_again">Make again</string>
+    <string name="form_make">Prepare</string>
+    <string name="form_make_again">Prepare again</string>
     <string name="form_only_resize">Only resize</string>
     <string name="form_check_file">Check a file</string>
-    <string name="form_live_also_title">Expect a live photo too</string>
     <string name="form_live_also_body">The site also takes your photo with a camera while you apply. Sit facing a light, in front of a plain wall.</string>
-    <string name="form_live_only_title">No photo to prepare</string>
     <string name="form_live_only_body">The site takes your photo live with a camera while you apply. A photo of a photo gets refused. Sit facing a light, in front of a plain wall.</string>
-    <string name="form_source_official">Rules from the %1$s.</string>
     <string name="form_source_check">Forms change every year. Compare with your own notice before you upload; you can edit every number. FormKit isn\'t connected to any exam body.</string>
     <string name="form_preset_title">Set up for your %1$s %2$s</string>
-    <string name="form_check_passes">Meets the %1$s %2$s rules</string>
-    <string name="form_check_close">Might not pass for %1$s %2$s</string>
-    <string name="form_check_fails">Doesn\'t meet the %1$s %2$s rules</string>
-    <string name="form_check_needs">needs %1$s</string>
-    <string name="form_check_prefers">prefers %1$s</string>
-    <string name="form_check_size_close">very near the edge of %1$s</string>
-    <string name="form_check_jpg" translatable="false">JPG</string>
-    <string name="form_check_not_jpg">Not a JPG</string>
-    <string name="form_check_padded">The picture alone was under %1$d KB, so FormKit added blank data to reach the minimum. The picture itself isn\'t changed.</string>
-    <string name="result_padded">The picture alone was under your minimum, so FormKit added blank data to reach it. The picture itself isn\'t changed.</string>
     <string name="cd_check_pass">Meets the rule</string>
     <string name="cd_check_close">Close to the limit</string>
     <string name="cd_check_fail">Breaks the rule</string>
@@ -123,24 +93,18 @@
     <string name="passport_label_date">Date photo was taken</string>
     <string name="passport_label_date_hint">Check it matches the day you took the photo.</string>
 
-    <!-- Tool not built yet -->
-    <string name="coming_soon_title">Almost ready</string>
-    <string name="coming_soon_body">%1$s is being built right now and will arrive in an upcoming update.</string>
-    <string name="coming_soon_action">Back to tools</string>
 
     <!-- Onboarding -->
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_get_started">Get started</string>
     <string name="onboarding_page_indicator">Page %1$d of %2$d</string>
-    <string name="onboarding_1_title">Hit every upload limit</string>
-    <string name="onboarding_1_body">Set a limit like 20 KB or 50 KB and FormKit lands just under it. Never over.</string>
-    <string name="onboarding_2_title">Photos and signatures, form-ready</string>
-    <string name="onboarding_2_body">Make passport-size photos with a clean background, and turn a signature on paper into a crisp, clear image.</string>
-    <string name="onboarding_3_title">Private by design</string>
-    <string name="onboarding_3_body">Everything happens on your phone, even in airplane mode. Your photos and documents are never uploaded.</string>
-    <string name="onboarding_ill_target">Limit: %1$s</string>
-    <string name="onboarding_ill_ready">Ready to upload</string>
+    <string name="onboarding_1_title">Get the right file size.</string>
+    <string name="onboarding_1_body">Resize your photo to fit the upload limit in a few taps.</string>
+    <string name="onboarding_2_title">Your documents, ready for the form.</string>
+    <string name="onboarding_2_body">Prepare photos, signatures and PDFs, then check them against your exam\'s requirements.</string>
+    <string name="onboarding_3_title">Your files stay yours.</string>
+    <string name="onboarding_3_body">Everything is prepared on this phone. Your photos and documents are never uploaded.</string>
 
     <!-- File sizes: 1 KB = 1000 bytes throughout the app -->
     <string name="unit_bytes">%1$s B</string>
@@ -174,7 +138,7 @@
     <string name="resize_minimum_add">Add a minimum size</string>
     <string name="resize_minimum_remove">Remove minimum</string>
     <string name="resize_minimum_label">Minimum size</string>
-    <string name="resize_minimum_hint">Some forms also reject files that are too small.</string>
+    <string name="resize_minimum_hint">Some forms also refuse files that are too small. FormKit uses higher quality to reach it and never adds blank data.</string>
     <string name="resize_error_minimum_too_small">Use at least 1 KB</string>
     <string name="resize_error_minimum_above_max">Must be smaller than the size limit</string>
     <string name="resize_section_dimensions">Dimensions</string>
@@ -220,7 +184,7 @@
     <string name="resize_problem_unexpected_body">Try again, or choose a different photo.</string>
 
     <!-- Resize: result -->
-    <string name="resize_result_title">Ready to upload</string>
+    <string name="resize_result_title">Photo ready</string>
     <string name="resize_result_under_limit">Under your %1$s limit</string>
     <string name="resize_result_jpeg_quality">JPEG · quality %1$d</string>
     <string name="resize_result_before">Before</string>
@@ -238,7 +202,7 @@
     <string name="export_save">Save to phone</string>
     <string name="export_saved_indicator">Saved to Pictures/FormKit</string>
     <string name="export_share">Share</string>
-    <string name="export_do_another">Do another</string>
+    <string name="export_do_another">Start new</string>
     <string name="export_saved">Saved as %1$s in Pictures/FormKit</string>
     <string name="export_storage_permission_denied">Saving needs storage access on this version of Android. You can still use Share to send the file.</string>
 
@@ -277,7 +241,10 @@
     <string name="signature_stroke_thin">Thin</string>
     <string name="signature_stroke_medium">Medium</string>
     <string name="signature_stroke_bold">Bold</string>
-    <string name="cd_undo_stroke">Undo last stroke</string>
+    <string name="cd_undo_stroke">Undo</string>
+    <string name="cd_redo_stroke">Redo</string>
+    <string name="cd_redo_touch_up">Redo touch-up</string>
+    <string name="passport_color_hex">Colour code</string>
     <string name="signature_clear">Clear</string>
 
     <!-- Signature: output -->
@@ -310,7 +277,7 @@
     <string name="passport_photo_body">Face the camera with your shoulders in view. Any background works: FormKit removes it on your phone.</string>
     <string name="passport_take_photo">Take photo</string>
     <string name="passport_choose_photo">Choose photo</string>
-    <string name="passport_tips_title">For a photo that gets accepted</string>
+    <string name="passport_tips_title">For a clear photo</string>
     <string name="passport_tips_body">Look straight at the camera with a neutral expression, eyes open and hair off your face. Use even light with no shadows on your face, and take off glasses if the form asks.</string>
 
     <!-- Passport photo: editor -->
@@ -533,19 +500,18 @@
     <string name="images_pdf_result_title">PDF ready</string>
 
     <!-- Recent files -->
-    <string name="recent_title">Recent files</string>
+    <string name="recent_title">Files</string>
     <string name="recent_record_details">%1$s · %2$s</string>
     <string name="cd_share_file">Share %1$s</string>
-    <string name="cd_delete_file">Delete %1$s</string>
     <string name="recent_delete_title">Delete this file?</string>
-    <string name="recent_delete_body">%1$s will be removed from your phone.</string>
-    <string name="recent_delete_confirm">Delete</string>
+    <string name="recent_delete_body">%1$s will be deleted from your phone. This can\'t be undone.</string>
+    <string name="recent_delete_confirm">Delete file</string>
     <string name="recent_deleted">File deleted</string>
     <string name="recent_removed_from_list">Removed from the list. FormKit couldn\'t delete the file itself, so remove it in your Gallery app.</string>
     <string name="recent_share_chooser">Share file</string>
     <string name="recent_empty_title">No files yet</string>
-    <string name="recent_empty_body">Files you save from any tool show up here, so you can share them again in a tap.</string>
-    <string name="recent_empty_action">Resize a photo</string>
+    <string name="recent_empty_body">Your prepared files will appear here.</string>
+    <string name="recent_empty_action">Browse tools</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -610,8 +576,8 @@
     <string name="debug_store_refund" translatable="false">Refund purchase</string>
     <string name="debug_store_check" translatable="false">Check with store now</string>
     <string name="debug_store_server_state" translatable="false">Store record: %1$s</string>
-    <string name="settings_section_about">About</string>
-    <string name="settings_privacy">Privacy</string>
+    <string name="settings_section_about">Support</string>
+    <string name="settings_privacy">How your files are handled</string>
     <string name="settings_privacy_value">Your files are never uploaded</string>
     <string name="settings_rate">Rate FormKit</string>
     <string name="settings_share">Share FormKit</string>
@@ -652,7 +618,7 @@
     <string name="scan_filter_enhanced">Enhanced</string>
     <string name="scan_rotate">Rotate</string>
     <string name="scan_reset_corners">Reset corners</string>
-    <string name="scan_delete_page">Delete page</string>
+    <string name="scan_delete_page">Delete</string>
     <string name="scan_done">Done</string>
     <string name="scan_next_page">Scan next page</string>
     <string name="cd_scan_photo">Photo of the page, with the outline FormKit found</string>
@@ -690,4 +656,197 @@
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>
     </plurals>
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_exams">Exams</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_files">Files</string>
+
+    <!-- Home, search and tools -->
+    <string name="home_search_hint">Search photo, signature, PDF or exam…</string>
+    <string name="home_search_clear">Clear search</string>
+    <string name="home_search_limit">Resize a photo to %1$d KB</string>
+    <string name="home_search_limit_body">Opens Resize photo with this limit set</string>
+    <string name="home_search_empty">Nothing matches “%1$s”. Try a word like photo, PDF, SSC or 50 KB.</string>
+    <string name="home_check_title">Check your file</string>
+    <string name="home_check_body">See whether your document matches your exam requirements.</string>
+    <string name="home_section_exams">Prepare for an exam</string>
+    <string name="home_all_exams">View all exams</string>
+    <string name="home_section_popular">Popular tools</string>
+    <string name="home_all_tools">All tools</string>
+    <string name="home_section_recent">Recent files</string>
+    <string name="home_all_files">All files</string>
+    <string name="home_section_signature">Signature</string>
+    <string name="tools_title">Tools</string>
+    <string name="exams_title">Exams</string>
+    <string name="exams_body">Choose your exam to see the files it asks for, then prepare and check each one.</string>
+    <string name="exams_other_title">Your exam isn\'t listed?</string>
+    <string name="exams_other_body">Open Resize photo and enter the size and pixels from your own notice.</string>
+
+    <!-- Checking a file -->
+    <string name="check_title">Check your file</string>
+    <string name="check_pick_exam">Which exam is it for?</string>
+    <string name="check_pick_document">Which document is it?</string>
+    <string name="check_choose">Choose file</string>
+    <string name="check_choose_other">Choose another file</string>
+    <string name="check_requirement">What the notice asks for</string>
+    <string name="check_note">The check happens on this phone. Your file isn\'t uploaded.</string>
+    <string name="check_reading">Reading your file…</string>
+    <string name="check_fix">Fix this file</string>
+    <string name="check_against">Check against an exam</string>
+    <string name="check_passed">Technical checks passed</string>
+    <plurals name="check_issues">
+        <item quantity="one">One issue to fix</item>
+        <item quantity="other">%1$d issues to fix</item>
+    </plurals>
+    <string name="check_review">Look at this first</string>
+    <string name="check_unreadable">Unable to read this file</string>
+    <string name="check_unreadable_body">It may be damaged, incomplete, or not a photo or PDF. Choose the original again.</string>
+    <string name="check_locked">This PDF has a password</string>
+    <string name="check_locked_body">Upload pages usually refuse locked PDFs. Open it in Compress PDF, enter the password, and save a copy without one.</string>
+    <string name="check_for">%1$s · %2$s</string>
+    <string name="check_line_size">File size</string>
+    <string name="check_line_pixels">Dimensions</string>
+    <string name="check_line_format">Format</string>
+    <string name="check_line_opens">Opens correctly</string>
+    <string name="check_line_opens_yes">Yes</string>
+    <string name="check_line_turned">Rotation</string>
+    <string name="check_line_turned_found">Hidden turn</string>
+    <string name="check_line_turned_need">Some sites show it sideways</string>
+    <string name="check_up_to">up to %1$d KB</string>
+    <string name="check_required">Required: %1$s</string>
+    <string name="check_preferred">Preferred: %1$s</string>
+    <string name="check_edge">Required: %1$s. Sites count a KB as 1000 or 1024 bytes, and this file fits only one of them.</string>
+    <string name="check_enlarged">The notice\'s own pixel size couldn\'t reach %1$d KB, so FormKit made the picture larger in the same shape. No blank data was added.</string>
+    <string name="check_enlarged_plain">Your pixel size couldn\'t reach the minimum, so the picture was made larger in the same shape.</string>
+    <string name="check_yourself">Check this yourself</string>
+    <string name="check_yourself_body">FormKit measures the file. It can\'t judge the picture, and only the exam body decides what it accepts.</string>
+    <string name="cd_expand">Show details</string>
+    <string name="cd_collapse">Hide details</string>
+
+    <!-- An exam\'s documents -->
+    <string name="status_fix">Needs correction</string>
+    <string name="status_passed">Technical checks passed</string>
+    <string name="status_review">Manual review required</string>
+    <string name="status_live">Live capture required</string>
+    <string name="status_saved">Saved</string>
+    <string name="status_if_asked">If asked</string>
+    <string name="form_live_title">Live photo</string>
+    <string name="form_live_rule">Taken on the exam website</string>
+    <string name="form_from_notice">From the notice</string>
+    <string name="form_review_title">Before you submit</string>
+    <string name="form_source_open">Open the official notice</string>
+
+    <!-- Results -->
+    <string name="export_edit">Edit again</string>
+    <string name="compare_handle">Before and after. Slide to compare</string>
+
+    <!-- Files -->
+    <string name="files_search">Search files</string>
+    <string name="files_filter_all">All</string>
+    <string name="files_filter_images">Images</string>
+    <string name="files_filter_pdfs">PDFs</string>
+    <string name="files_today">Today</string>
+    <string name="files_yesterday">Yesterday</string>
+    <string name="files_week">Last 7 days</string>
+    <string name="files_earlier">Earlier</string>
+    <string name="files_none_found">No files match.</string>
+    <string name="files_recheck">Check against an exam</string>
+    <string name="files_remove">Remove from this list</string>
+    <string name="files_remove_done">Removed from the list. The file is still on your phone.</string>
+    <string name="files_delete">Delete file</string>
+    <string name="files_no_app">No app on this phone can open this file.</string>
+    <string name="cd_file_actions">Actions for %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_section_privacy">Privacy</string>
+    <string name="settings_thumbnails">Show previews in Files</string>
+    <string name="settings_thumbnails_value">Turn off to hide pictures of your documents from people looking at your screen</string>
+    <string name="settings_licences">Open-source licences</string>
+    <string name="settings_licences_value">Software and fonts FormKit is built with</string>
+
+    <!-- The exam workspace. The look_ and note_ words are the website's own (docs/site/en.json); SiteRulesTest compares them. -->
+    <string name="look_recent_colour">Recent, and in colour</string>
+    <string name="look_light_background">Light background</string>
+    <string name="look_no_cap_dark_glasses">No cap or dark glasses. Religious headwear is allowed if your face shows</string>
+    <string name="look_straight_look">Looking straight at the camera, relaxed face</string>
+    <string name="look_white_best">A white background</string>
+    <string name="look_no_shadow_red_eye">No harsh shadows, red-eye or glare on glasses</string>
+    <string name="look_black_ink_white_paper">Black ink on white paper</string>
+    <string name="look_not_capitals">Not in capital letters</string>
+    <string name="look_clear">Clear and easy to see</string>
+    <string name="look_left_thumb">Your left thumb</string>
+    <string name="look_thumb_ink">Black or blue ink on white paper</string>
+    <string name="look_own_hand_english">In your own handwriting, in English</string>
+    <string name="look_notice_words">The same words as in the notice</string>
+    <string name="look_readable">Clear and easy to read</string>
+    <string name="look_six_by_two">About 6 cm wide and 2 cm high</string>
+    <string name="look_not_blurred_tiny">Not blurred, and not tiny</string>
+    <string name="look_joined_hand">Joined handwriting, not capitals or separate letters</string>
+    <string name="look_whole_signature">The whole signature shows</string>
+    <string name="look_valid_certificate">The latest valid certificate</string>
+    <string name="look_plain_white">Plain white background</string>
+    <string name="look_face_three_quarters">Your face fills three quarters of the photo</string>
+    <string name="look_ears_straight">Looking straight ahead, both ears showing</string>
+    <string name="look_no_shadow_glare">No shadows, or glare on glasses</string>
+    <string name="look_three_signatures">Three signatures, one below the other, with gaps</string>
+    <string name="look_black_ink_no_lines">Black ink on plain white paper, no lines</string>
+    <string name="look_not_turned">Sharp, and the right way up</string>
+    <string name="look_white">White background</string>
+    <string name="look_face_eighty">Your face fills 80% of the photo, ears showing</string>
+    <string name="look_after_january">Taken on or after 1 January 2026</string>
+    <string name="look_both_hands">Fingers and thumbs of both hands</string>
+    <string name="note_declaration_text">The notice gives the exact words to copy. Open it to read them.</string>
+    <string name="note_ibps_documents">Every applicant uploads this one. Some also need a second certificate, for example for a disability. Add it to the list if your notice asks you for it.</string>
+    <string name="note_neet_documents">The bulletin asks for the Class 10 certificate and the marksheet separately. Add category or disability certificates to the list if they apply to you.</string>
+    <string name="note_neet_impressions">The bulletin says 10–200 KB in one place and 50–300 KB in another. 50–200 KB fits both.</string>
+    <string name="note_neet_marksheet">If your marks are a CGPA, the bulletin also asks for a conversion certificate. Add it to the list.</string>
+    <string name="note_no_thumb">No left thumb? The notice says which finger to use instead, and to write its name on the paper.</string>
+    <string name="note_rrb_documents">Only for SC and ST candidates who want the free travel pass.</string>
+    <string name="note_ssc_two_sizes">This notice gives two sizes: about 6×2 cm in its main clause and about 4×2 cm in an annexure. FormKit follows the main clause.</string>
+    <string name="note_upsc_photo">UPSC\'s current instructions give no pixel size. An older UPSC FAQ says 550 to 1,000 px each side.</string>
+    <string name="form_class_10">Class 10 certificate</string>
+    <string name="form_scst">SC or ST certificate</string>
+    <string name="form_marksheet">Class 10 marksheet</string>
+    <string name="form_documents_extra">Extra certificate</string>
+    <string name="form_documents_extra_n">Extra certificate %1$d</string>
+    <string name="form_add_document">Add another certificate</string>
+    <string name="status_pending">Pending</string>
+    <string name="status_checking">Checking</string>
+    <string name="form_prepared">%1$d of %2$d upload files prepared</string>
+    <string name="form_prepared_one">%1$d of %2$d upload file prepared</string>
+    <string name="form_reviewed">Manual review: %1$d of %2$d done</string>
+    <string name="form_review_none">Manual review starts once a file passes</string>
+    <string name="form_live_aside">Live photo: taken in the form itself</string>
+    <string name="form_notice_title">Your notice</string>
+    <string name="form_published">published %1$s</string>
+    <string name="form_notice_confirmed">Rules confirmed against this notice on %1$s.</string>
+    <string name="form_notice_unconfirmed">Rules read from this notice on %1$s. FormKit couldn\'t open it again since, so compare before you upload.</string>
+    <string name="form_notice_old">This notice is over a year old. Your form may follow a newer one with other rules.</string>
+    <string name="form_look_title">Check by eye</string>
+    <string name="form_look_body">A file check can\'t see these. Tick them off yourself.</string>
+    <string name="form_recommended">Recommended</string>
+    <string name="form_file_name">Name it %1$s before you upload. The ZIP does it for you.</string>
+    <string name="form_keep">Save this file</string>
+    <string name="form_a4">Put it on A4 pages</string>
+    <string name="form_keep_failed">That didn\'t work. The file may have moved, or the phone may be full.</string>
+    <string name="form_zip">Save %1$d files as a ZIP</string>
+    <string name="form_zip_done">ZIP saved with %1$d files.</string>
+    <string name="form_zip_failed">The ZIP couldn\'t be saved. Check the free space and try again.</string>
+    <string name="form_zip_note">Upload them one by one. Forms don\'t accept the ZIP itself.</string>
+    <string name="exams_search">Search, such as clerk or CGL</string>
+    <string name="exams_none">FormKit has no checked rules for that exam. You can still set the numbers from your own notice.</string>
+    <string name="check_line_pages">Page size</string>
+    <string name="check_pages_other">Another size</string>
+    <string name="fix_too_big">Make the file smaller, to %1$d KB or less.</string>
+    <string name="fix_too_small">Make the file bigger, to at least %1$d KB. Don\'t shrink the picture as far.</string>
+    <string name="fix_small_pdf">Scan it again at a higher quality, to reach at least %1$d KB. FormKit doesn\'t add blank data to a file.</string>
+    <string name="fix_edge">Aim for the middle of the range.</string>
+    <string name="fix_pixels">Change the picture to %1$s px.</string>
+    <string name="fix_preferred">Optional. The notice prefers this size but doesn\'t require it.</string>
+    <string name="fix_format">Save it again as %1$s. Renaming the file doesn\'t change it.</string>
+    <string name="fix_name">Rename the file to %1$s before you upload it.</string>
+    <string name="check_line_name">File name</string>
+    <string name="fix_sideways">Your phone turns it for you, but the form may not. Turn it, then save it again.</string>
+    <string name="fix_page">Put each page on an A4 sheet.</string>
 </resources>

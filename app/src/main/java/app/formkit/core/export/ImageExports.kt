@@ -42,9 +42,9 @@ class ImageExports @Inject constructor(
     }
 
     /** Saves a document (a PDF, say) to Documents/FormKit, checks the size on disk, and adds it to Recent files. */
-    suspend fun saveDocument(file: File, displayName: String, mimeType: String, size: PixelSize?, maxBytes: Long? = null): ExportedFile {
+    suspend fun saveDocument(file: File, displayName: String, mimeType: String, size: PixelSize?, maxBytes: Long? = null, formFile: String? = null): ExportedFile {
         val exported = exporter.saveDocument(file, displayName, mimeType, maxBytes)
-        record(exported, mimeType, size)
+        record(exported, mimeType, size, formFile)
         return exported
     }
 

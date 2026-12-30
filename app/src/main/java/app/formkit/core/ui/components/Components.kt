@@ -63,17 +63,19 @@ fun PrimaryButton(
 @Composable
 fun BackTopBar(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     TopAppBar(
         title = { Text(title) },
         navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.cd_back),
-                )
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.cd_back),
+                    )
+                }
             }
         },
         scrollBehavior = scrollBehavior,

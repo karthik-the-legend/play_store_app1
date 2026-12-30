@@ -24,6 +24,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -325,6 +326,11 @@ fun ColorPickerDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit
     var saturation by remember { mutableFloatStateOf(start[1]) }
     var brightness by remember { mutableFloatStateOf(start[2]) }
     val color = Color.hsv(hue, saturation, brightness)
+    // What's typed stays as typed until it is a whole colour; moving a slider writes the new code here.
+    var hex by remember { mutableStateOf(hexOf(initial)) }
+    fun moved() {
+        hex = hexOf(Color.hsv(hue, saturation, brightness).toArgb())
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -340,17 +346,39 @@ fun ColorPickerDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small),
                 )
                 Text(stringResource(R.string.passport_color_hue), style = MaterialTheme.typography.labelLarge)
-                Slider(value = hue, onValueChange = { hue = it }, valueRange = 0f..359f)
+                Slider(value = hue, onValueChange = { hue = it; moved() }, valueRange = 0f..359f)
                 Text(stringResource(R.string.passport_color_saturation), style = MaterialTheme.typography.labelLarge)
-                Slider(value = saturation, onValueChange = { saturation = it })
+                Slider(value = saturation, onValueChange = { saturation = it; moved() })
                 Text(stringResource(R.string.passport_color_brightness), style = MaterialTheme.typography.labelLarge)
-                Slider(value = brightness, onValueChange = { brightness = it })
+                Slider(value = brightness, onValueChange = { brightness = it; moved() })
+                OutlinedTextField(
+                    value = hex,
+                    onValueChange = { typed ->
+                        hex = typed.uppercase().filter { it in "0123456789ABCDEF" }.take(6)
+                        colorOf(hex)?.let { picked ->
+                            val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(picked, it) }
+                            hue = hsv[0].coerceAtMost(359f)
+                            saturation = hsv[1]
+                            brightness = hsv[2]
+                        }
+                    },
+                    label = { Text(stringResource(R.string.passport_color_hex)) },
+                    prefix = { Text("#") },
+                    isError = colorOf(hex) == null,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         },
-        confirmButton = { TextButton(onClick = { onPick(color.toArgb()) }) { Text(stringResource(R.string.passport_color_use)) } },
+        confirmButton = { TextButton(onClick = { onPick(color.toArgb()) }, enabled = colorOf(hex) != null) { Text(stringResource(R.string.passport_color_use)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.resize_cancel)) } },
     )
 }
+
+internal fun hexOf(color: Int): String = "%06X".format(java.util.Locale.ROOT, color and 0xFFFFFF)
+
+/** A six-digit colour code, or null while it's still being typed. */
+internal fun colorOf(hex: String): Int? = hex.takeIf { it.length == 6 }?.toIntOrNull(16)?.let { it or 0xFF000000.toInt() }
 
 /** Brush radius on screen for a 0–1 size setting. */
 fun brushRadiusFor(size: Float): Dp = (MIN_BRUSH_DP + (MAX_BRUSH_DP - MIN_BRUSH_DP) * size.coerceIn(0f, 1f)).dp

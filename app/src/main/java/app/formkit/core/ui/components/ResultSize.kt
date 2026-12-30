@@ -1,5 +1,6 @@
 package app.formkit.core.ui.components
 
+import app.formkit.core.ui.theme.tones
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -58,7 +59,7 @@ internal fun countdown(from: Long, to: Long, progress: Float): Long =
 @Composable
 fun UnderLimit(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.popsIn(from = 0f, delayMillis = 350).size(20.dp))
+        Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = MaterialTheme.tones.success.ink, modifier = Modifier.popsIn(from = 0f, delayMillis = 350).size(20.dp))
         Text(text, style = MaterialTheme.typography.labelLarge)
     }
 }

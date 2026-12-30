@@ -150,6 +150,7 @@ fun ScanRoute(
             BackHandler(onBack = viewModel::backToPages)
             ScanResultScreen(
                 result = result,
+                documents = viewModel.documentsId,
                 paper = state.paper,
                 isSaving = activity.isSaving,
                 snackbarHostState = snackbarHostState,
@@ -218,6 +219,7 @@ fun ScanRoute(
         onDismissPassword = viewModel::dismissPassword,
         onCancelWork = viewModel::cancelWork,
         onDismissProblem = viewModel::dismissProblem,
+        art = R.drawable.art_scanner,
     )
 }
 
@@ -235,7 +237,7 @@ private fun ScanStartScreen(
         heading = stringResource(R.string.scan_heading),
         body = stringResource(R.string.scan_body),
         pickLabel = stringResource(if (hasCamera) R.string.scan_start_camera else R.string.scan_pick_photos),
-        icon = R.drawable.ic_tool_scan,
+        art = R.drawable.art_scanner,
         isLoading = isLoading,
         snackbarHostState = snackbarHostState,
         onBack = onBack,
@@ -706,6 +708,7 @@ private fun CornerEditor(page: ScanPage, onCornersChange: (PageCorners) -> Unit,
 @Composable
 private fun ScanResultScreen(
     result: ScanResult,
+    documents: String?,
     paper: PaperSize,
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
@@ -723,6 +726,8 @@ private fun ScanResultScreen(
     )
     PdfResultLayout(
         resultKey = result.path,
+        made = File(result.path),
+        documents = documents,
         title = stringResource(R.string.scan_result_title),
         sizeHeadline = formatSize(result.sizeBytes),
         details = stringResource(

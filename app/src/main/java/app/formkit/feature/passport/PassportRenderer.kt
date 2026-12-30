@@ -39,7 +39,7 @@ class PassportRenderer @Inject constructor(
      * background's colour out of the soft edge (see [EdgeColors]). Large areas go in tiles, so the
      * whole photo never needs more than a few megabytes of working memory.
      */
-    fun updateCutout(cutout: Bitmap, photo: Bitmap, mask: ForegroundMask, dirty: DirtyRect) {
+    fun updateCutout(cutout: Bitmap, photo: Bitmap, mask: ForegroundMask, dirty: DirtyRect, edgeRadius: Int = EdgeColors.RADIUS) {
         if (dirty.isEmpty) return
         val left = max(0, dirty.left)
         val top = max(0, dirty.top)
@@ -51,16 +51,15 @@ class PassportRenderer @Inject constructor(
             var tileLeft = left
             while (tileLeft < right) {
                 val tileRight = min(right, tileLeft + TILE)
-                updateTile(cutout, photo, mask, tileLeft, tileTop, tileRight, tileBottom)
+                updateTile(cutout, photo, mask, tileLeft, tileTop, tileRight, tileBottom, edgeRadius)
                 tileLeft = tileRight
             }
             tileTop = tileBottom
         }
     }
 
-    private fun updateTile(cutout: Bitmap, photo: Bitmap, mask: ForegroundMask, left: Int, top: Int, right: Int, bottom: Int) {
+    private fun updateTile(cutout: Bitmap, photo: Bitmap, mask: ForegroundMask, left: Int, top: Int, right: Int, bottom: Int, margin: Int) {
         // The edge colours look at neighbouring pixels, so read a margin around the tile.
-        val margin = EdgeColors.RADIUS
         val readLeft = max(0, left - margin)
         val readTop = max(0, top - margin)
         val width = min(photo.width, right + margin) - readLeft
@@ -75,8 +74,55 @@ class PassportRenderer @Inject constructor(
                 pixels[i] = (pixels[i] and 0x00FFFFFF) or (alpha shl 24)
             }
         }
-        EdgeColors.decontaminate(pixels, width, height, left - readLeft, top - readTop, right - readLeft, bottom - readTop)
+        EdgeColors.decontaminate(pixels, width, height, left - readLeft, top - readTop, right - readLeft, bottom - readTop, margin)
         cutout.setPixels(pixels, (top - readTop) * width + (left - readLeft), width, left, top, right - left, bottom - top)
+    }
+
+    /** A cut-out with more detail than the one on screen, and the same placement in its own pixels. */
+    class Detailed(val cutout: Bitmap, val placement: Placement)
+
+    /** Whether a finished photo of [frame] pixels would be better made from the original than from the editor's copy. */
+    fun wantsDetail(original: PixelSize, photoSize: PixelSize, placement: Placement, frame: PixelSize): Boolean =
+        original.width >= photoSize.width * MIN_GAIN && placement.scaleFor(frame) * DETAIL_HEADROOM > 1f
+
+    /**
+     * The part of the photo [frame] shows, cut out again from [original]. The editor works on a smaller
+     * copy, [photoSize], to stay quick. Zoomed in on a face that copy can have fewer pixels than the
+     * finished photo needs, and the file would be an enlargement of it. Null when the copy has plenty,
+     * or when the original has nothing more to give.
+     */
+    fun detailed(original: Bitmap, photoSize: PixelSize, mask: ForegroundMask, placement: Placement, frame: PixelSize): Detailed? {
+        if (!wantsDetail(PixelSize(original.width, original.height), photoSize, placement, frame)) return null
+        val gain = original.width.toFloat() / photoSize.width
+        val wanted = placement.scaleFor(frame) * DETAIL_HEADROOM
+        val (visibleLeft, visibleTop) = placement.toSource(0f, 0f, frame)
+        val (visibleRight, visibleBottom) = placement.toSource(frame.width.toFloat(), frame.height.toFloat(), frame)
+        val left = max(0, floor(visibleLeft).toInt() - DETAIL_MARGIN)
+        val top = max(0, floor(visibleTop).toInt() - DETAIL_MARGIN)
+        val right = min(photoSize.width, ceil(visibleRight).toInt() + DETAIL_MARGIN)
+        val bottom = min(photoSize.height, ceil(visibleBottom).toInt() + DETAIL_MARGIN)
+        if (right <= left || bottom <= top) return null
+
+        val gainY = original.height.toFloat() / photoSize.height
+        val x = (left * gain).roundToInt()
+        val y = (top * gainY).roundToInt()
+        val region = Bitmap.createBitmap(
+            original, x, y,
+            ((right * gain).roundToInt().coerceAtMost(original.width) - x).coerceAtLeast(1),
+            ((bottom * gainY).roundToInt().coerceAtMost(original.height) - y).coerceAtLeast(1),
+        )
+        val factor = min(gain, wanted)
+        val size = PixelSize(max(1, ((right - left) * factor).roundToInt()), max(1, ((bottom - top) * factor).roundToInt()))
+        val part = if (region.width == size.width && region.height == size.height) region else codec.scale(region, size)
+        try {
+            val alpha = mask.stretched(left, top, right, bottom, size)
+            val cutout = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
+            updateCutout(cutout, part, alpha, DirtyRect(0, 0, size.width, size.height), ceil(EdgeColors.RADIUS * factor).toInt())
+            return Detailed(cutout, Placement((placement.centerX - left) * factor, (placement.centerY - top) * factor, placement.visibleHeight * factor))
+        } finally {
+            if (part !== region) part.recycle()
+            if (region !== original) region.recycle()
+        }
     }
 
     /** The finished photo: the background colour with the cut-out person placed on it. */
@@ -176,6 +222,13 @@ class PassportRenderer @Inject constructor(
         const val MAX_WATERMARK_TEXT_PX = 22f
         const val POINTS_PER_INCH = 72f
         const val TILE = 512
+
+        /** Pixels wanted for each finished pixel, so the finished photo is always a slight reduction. */
+        const val DETAIL_HEADROOM = 1.5f
+
+        /** An original this little larger than the working copy isn't worth opening again. */
+        const val MIN_GAIN = 1.15f
+        const val DETAIL_MARGIN = 12
 
         /** How far, in source pixels per unit of reduction, the resize filter reaches (Lanczos-3). */
         const val FILTER_REACH = 3f

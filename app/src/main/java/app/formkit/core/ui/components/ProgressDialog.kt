@@ -1,5 +1,6 @@
 package app.formkit.core.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -16,7 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,7 +44,7 @@ import app.formkit.core.ui.theme.Spacing
  * the button that started it: the same place, width and colour, growing into a card.
  */
 @Composable
-fun ProgressDialog(title: String, detail: String?, onCancel: () -> Unit) {
+fun ProgressDialog(title: String, detail: String?, onCancel: () -> Unit, @DrawableRes art: Int? = null, fraction: Float? = null) {
     Dialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false),
@@ -52,7 +53,7 @@ fun ProgressDialog(title: String, detail: String?, onCancel: () -> Unit) {
         LaunchedEffect(Unit) { open = true }
         val colors = MaterialTheme.colorScheme
         val color by animateColorAsState(if (open) colors.surfaceContainerHigh else colors.primary, Motion.settle(), label = "progress colour")
-        val corner by animateDpAsState(if (open) 24.dp else 12.dp, Motion.settle(), label = "progress corner")
+        val corner by animateDpAsState(if (open) 24.dp else 16.dp, Motion.settle(), label = "progress corner")
         Box(Modifier.fillMaxSize().padding(Spacing.medium), contentAlignment = Alignment.BottomCenter) {
             Surface(
                 shape = RoundedCornerShape(corner),
@@ -66,7 +67,13 @@ fun ProgressDialog(title: String, detail: String?, onCancel: () -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(Spacing.medium),
                     ) {
-                        CircularProgressIndicator()
+                        if (art != null) Art(art, 96.dp)
+                        // A bar that fills only when the work can be counted, such as pages. Otherwise it just says "busy".
+                        if (fraction != null) {
+                            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                        } else {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                        }
                         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                         if (detail != null) {
                             Text(

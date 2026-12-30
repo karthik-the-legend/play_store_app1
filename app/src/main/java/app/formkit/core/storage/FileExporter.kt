@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import app.formkit.core.di.IoDispatcher
@@ -14,6 +15,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -51,6 +54,27 @@ class FileExporter @Inject constructor(
     suspend fun saveDocument(source: File, displayName: String, mimeType: String, maxBytes: Long? = null): ExportedFile =
         save(source, displayName, mimeType, maxBytes, Destination.Documents, subfolder = null)
 
+    /**
+     * Writes saved [files] into one ZIP at [target], a place the user picked. Each is read back from the phone, so
+     * a file deleted since is an error rather than missing without a word.
+     */
+    suspend fun zip(target: Uri, files: List<Pair<String, Uri>>) = withContext(ioDispatcher) {
+        try {
+            val output = resolver.openOutputStream(target, "w") ?: throw IOException("No output stream for $target")
+            ZipOutputStream(output.buffered()).use { zip ->
+                for ((name, uri) in files) {
+                    zip.putNextEntry(ZipEntry(name))
+                    (resolver.openInputStream(uri) ?: throw IOException("Couldn't read $uri")).use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
+            }
+        } catch (e: Throwable) {
+            // Half a ZIP looks like a whole one in a file list.
+            runCatching { DocumentsContract.deleteDocument(resolver, target) }
+            throw e
+        }
+    }
+
     /** A content URI other apps can read, for sharing a file that hasn't been saved. */
     fun shareableUri(file: File): Uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
 
@@ -72,10 +96,31 @@ class FileExporter @Inject constructor(
      */
     suspend fun delete(uri: Uri): Boolean = withContext(ioDispatcher) {
         try {
-            resolver.delete(uri, null, null) > 0
+            remove(uri)
         } catch (_: SecurityException) {
             false
         }
+    }
+
+    /**
+     * On Android 9 and older the phone's media list only forgets a document when it's asked to delete it,
+     * and leaves the file where it is, so the file itself has to go too.
+     */
+    @Suppress("DEPRECATION")
+    private fun remove(uri: Uri): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return resolver.delete(uri, null, null) > 0
+        val path = resolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        val listed = resolver.delete(uri, null, null) > 0
+        val file = path?.let(::File)?.takeIf(::isOurs) ?: return listed
+        file.delete()
+        return !file.exists()
+    }
+
+    /** Whether [file] is in one of the two folders FormKit saves into. */
+    private fun isOurs(file: File): Boolean = Destination.entries.any {
+        @Suppress("DEPRECATION")
+        file.canonicalFile.startsWith(File(Environment.getExternalStoragePublicDirectory(it.publicDirectory), FOLDER).canonicalFile)
     }
 
     private enum class Destination(val publicDirectory: String) {
@@ -102,7 +147,7 @@ class FileExporter @Inject constructor(
             if (maxBytes != null && onDisk > maxBytes) throw ExportOverLimitException(onDisk, maxBytes)
             ExportedFile(uri, queryDisplayName(uri) ?: displayName, onDisk)
         } catch (e: Throwable) {
-            runCatching { resolver.delete(uri, null, null) }
+            runCatching { remove(uri) }
             throw e
         }
     }
@@ -135,22 +180,24 @@ class FileExporter @Inject constructor(
         val directory = File(Environment.getExternalStoragePublicDirectory(destination.publicDirectory), folder)
         if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Couldn't create $directory")
         val target = uniqueFile(directory, displayName)
-        source.copyTo(target)
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DATA, target.absolutePath)
-            put(MediaStore.MediaColumns.DISPLAY_NAME, target.name)
-            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-            put(MediaStore.MediaColumns.SIZE, target.length())
-        }
-        val collection = when (destination) {
-            Destination.Pictures -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-            Destination.Documents -> MediaStore.Files.getContentUri("external")
-        }
-        return resolver.insert(collection, values)
-            ?: run {
-                target.delete()
-                throw IOException("MediaStore refused ${target.name}")
+        try {
+            source.copyTo(target)
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DATA, target.absolutePath)
+                put(MediaStore.MediaColumns.DISPLAY_NAME, target.name)
+                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                put(MediaStore.MediaColumns.SIZE, target.length())
             }
+            val collection = when (destination) {
+                Destination.Pictures -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                Destination.Documents -> MediaStore.Files.getContentUri("external")
+            }
+            return resolver.insert(collection, values) ?: throw IOException("MediaStore refused ${target.name}")
+        } catch (e: Throwable) {
+            // A full phone stops the copy part way, and half a file looks like a whole one in a file list.
+            target.delete()
+            throw e
+        }
     }
 
     private fun uniqueFile(directory: File, displayName: String): File {
@@ -184,7 +231,7 @@ class FileExporter @Inject constructor(
                 .joinToString("")
                 .trim()
                 .trim('.')
-                .take(MAX_FOLDER_NAME)
+                .takeWhole(MAX_FOLDER_NAME)
                 .trim()
             return cleaned.ifEmpty { "Pages" }
         }

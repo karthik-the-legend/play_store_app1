@@ -81,7 +81,7 @@ fun PdfToImagesRoute(
             heading = stringResource(R.string.pdf_images_heading),
             body = stringResource(R.string.pdf_images_body),
             pickLabel = stringResource(R.string.pdf_images_pick),
-            icon = R.drawable.ic_tool_pdf_to_images,
+            art = R.drawable.art_images,
             isLoading = activity.isImporting,
             snackbarHostState = snackbarHostState,
             onBack = onBack,
@@ -126,6 +126,7 @@ fun PdfToImagesRoute(
         onDismissPassword = viewModel::dismissPassword,
         onCancelWork = viewModel::cancelWork,
         onDismissProblem = viewModel::dismissProblem,
+        art = R.drawable.art_images,
     )
 }
 

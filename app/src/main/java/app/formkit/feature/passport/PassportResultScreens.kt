@@ -1,5 +1,8 @@
 package app.formkit.feature.passport
 
+import app.formkit.core.ui.theme.tones
+import app.formkit.core.forms.FileType
+import app.formkit.core.forms.FileFacts
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -100,6 +103,7 @@ internal fun PassportResultScreen(
                 onSave = onSave,
                 onShare = onShare,
                 onDoAnother = onDoAnother,
+                onEdit = onBack,
             )
         },
     ) { innerPadding ->
@@ -120,7 +124,7 @@ internal fun PassportResultScreen(
                 sizeBytes = result.sizeBytes,
                 details = stringResource(R.string.passport_result_details, result.size.toString(), physical, result.dpi),
             )
-            FormChecklistCard(formFile, result.sizeBytes, result.size, isJpeg = true, padded = result.padded)
+            FormChecklistCard(formFile?.id, FileFacts(result.sizeBytes, FileType.Jpeg, result.size), File(result.path), result.enlarged)
             Card(
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -337,6 +341,7 @@ internal fun SheetResultScreen(
                 onSave = onSave,
                 onShare = onShare,
                 onDoAnother = onDoAnother,
+                onEdit = onBack,
                 savedLabel = stringResource(
                     if (result.format == SheetFormat.Pdf) R.string.export_saved_indicator_documents else R.string.export_saved_indicator,
                 ),
@@ -385,8 +390,8 @@ internal fun SheetResultScreen(
 private fun Headline(limitBytes: Long?, sizeBytes: Long, details: String) {
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = MaterialTheme.tones.success.wash,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.popsIn(0.92f).fillMaxWidth(),
     ) {
         Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {

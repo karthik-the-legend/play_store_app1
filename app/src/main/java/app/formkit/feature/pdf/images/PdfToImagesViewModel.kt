@@ -1,5 +1,6 @@
 package app.formkit.feature.pdf.images
 
+import app.formkit.navigation.ToolRoute
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import app.formkit.core.imaging.AndroidImageCodec
@@ -78,6 +79,10 @@ class PdfToImagesViewModel @Inject constructor(
 ) : PdfToolViewModel<PdfToImagesSession>(savedStateHandle, PdfToImagesSession.serializer(), PdfToImagesSession(), deps) {
 
     override val workspacePrefix = "pdf-images"
+
+    init {
+        if (session.value.pdf == null) savedStateHandle.remove<String>(ToolRoute.SOURCE)?.let { pickPdf(Uri.parse(it)) }
+    }
 
     override fun pdfsIn(state: PdfToImagesSession): List<PickedPdf> = listOfNotNull(state.pdf)
 

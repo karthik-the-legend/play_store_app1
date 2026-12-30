@@ -72,20 +72,27 @@ export function judgeSize(size, [min, max], below) {
   return {state: 'fail', why: size < low * 1000 ? 'small' : 'big'};
 }
 
+// A4 is 595 by 842 points, either way round. Scanners round it differently, so a couple of millimetres pass.
+const isA4 = ([w, h]) => Math.abs(Math.min(w, h) - 595) <= 8 && Math.abs(Math.max(w, h) - 842) <= 8;
+
 export function judge(rule, info) {
   const lines = [{what: 'size', ...judgeSize(info.size, rule.kb, rule.below)}];
   const rightFormat = info.type === rule.format;
   const ext = (info.name.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase();
   const claims = ext === 'jpeg' ? 'jpg' : ext;
   lines.push({what: 'format', state: rightFormat ? 'pass' : 'fail', why: !rightFormat && claims === rule.format ? 'renamed' : 'format', ext});
+  if (info.locked) lines.push({what: 'damaged', state: 'fail', why: 'locked'});
+  if (rule.page === 'a4' && info.points && !info.damaged) lines.push({what: 'page', state: info.points.every(isA4) ? 'pass' : 'fail'});
+  // The file's name is a rule only where the notice names one. A copy saved twice becomes "photo (1)", which doesn't match either.
+  if (rule.named && rightFormat) lines.push({what: 'name', state: info.name.replace(/\.[^.]+$/, '').toLowerCase() === rule.named ? 'pass' : 'fail'});
   if (rule.px && info.type !== 'pdf' && !(info.damaged && !info.w)) {
     const {min, max, preferred} = rule.px, known = info.w > 0 && info.h > 0;
     const fits = known && info.w >= min[0] && info.h >= min[1] && (!max || (info.w <= max[0] && info.h <= max[1]));
-    lines.push({what: 'pixels', state: fits ? 'pass' : preferred || !known ? 'risk' : 'fail', why: known ? preferred ? 'preferred' : 'pixels' : 'unknown'});
+    lines.push({what: 'pixels', state: fits ? 'pass' : !known ? 'risk' : preferred ? 'note' : 'fail', why: known ? preferred ? 'preferred' : 'pixels' : 'unknown'});
   }
-  if (info.damaged) lines.push({what: 'damaged', state: 'fail'});
+  if (info.damaged && !info.locked) lines.push({what: 'damaged', state: 'fail', why: 'damaged'});
   else if (info.turn > 1) lines.push({what: 'sideways', state: 'risk'});
   // Problems first: that's what someone in a hurry came for.
-  const order = {fail: 0, risk: 1, pass: 2};
+  const order = {fail: 0, risk: 1, note: 2, pass: 3};
   return lines.sort((a, b) => order[a.state] - order[b.state]);
 }

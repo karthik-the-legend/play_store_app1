@@ -1,5 +1,6 @@
 package app.formkit.feature.resize
 
+import app.formkit.core.imaging.FinishedImage
 import android.graphics.Bitmap
 import app.formkit.core.di.DefaultDispatcher
 import app.formkit.core.imaging.AndroidImageCodec
@@ -25,7 +26,8 @@ sealed interface ResizeOutcome {
         val size: PixelSize,
         val quality: Int?,
         val cropped: Boolean,
-        val padded: Boolean,
+        /** Larger than the size asked for, to reach the minimum. */
+        val enlarged: Boolean,
     ) : ResizeOutcome
 
     data class TooLarge(val smallestBytes: Long, val size: PixelSize, val canDownscale: Boolean) : ResizeOutcome
@@ -65,13 +67,14 @@ class ResizeProcessor @Inject constructor(
             }
 
             // Photos come out of the shrink lightly sharpened, the way a sharp original looked.
-            when (val outcome = SizeTargeter(codec.forPhotos).fit(working, target, onProgress)) {
+            val picture = working
+            when (val outcome = SizeTargeter.growing(target) { SizeTargeter(codec.forPhotos).fit(picture, it, onProgress) }) {
                 is TargetOutcome.Fitted -> {
                     output.parentFile?.mkdirs()
                     output.writeBytes(outcome.bytes)
                     val written = output.length()
-                    check(written <= target.maxBytes) { "Wrote $written bytes, over the ${target.maxBytes} byte limit" }
-                    ResizeOutcome.Done(output, written, outcome.size, outcome.quality, cropped, outcome.padded)
+                    FinishedImage.check(output, outcome.size, target.format, target.maxBytes, target.minBytes ?: 0, picture)
+                    ResizeOutcome.Done(output, written, outcome.size, outcome.quality, cropped, target.exactSize != null && outcome.size != target.exactSize)
                 }
                 is TargetOutcome.TooLarge -> ResizeOutcome.TooLarge(outcome.smallestBytes, outcome.size, outcome.canDownscale)
                 is TargetOutcome.TooSmall -> ResizeOutcome.TooSmall(outcome.largestBytes, outcome.size)

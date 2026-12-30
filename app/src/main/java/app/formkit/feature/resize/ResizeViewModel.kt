@@ -1,5 +1,6 @@
 package app.formkit.feature.resize
 
+import app.formkit.core.forms.allowing
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -9,6 +10,7 @@ import app.formkit.core.di.IoDispatcher
 import app.formkit.core.export.ImageExports
 import app.formkit.core.forms.ExamForm
 import app.formkit.core.forms.FormFile
+import app.formkit.core.forms.saveName
 import app.formkit.core.imaging.OptionsValidation
 import app.formkit.core.imaging.PixelSize
 import app.formkit.core.imaging.SourceImageDecoder
@@ -101,6 +103,7 @@ class ResizeViewModel @Inject constructor(
     )
 
     init {
+        if (session.value.source == null) savedStateHandle.remove<String>(ToolRoute.SOURCE)?.let { onImagePicked(Uri.parse(it)) }
         // A session restored after process death can point at files the cache janitor has
         // since removed. Drop what's gone now rather than failing on the next tap.
         viewModelScope.launch {
@@ -162,7 +165,7 @@ class ResizeViewModel @Inject constructor(
         val current = session.value
         val source = current.source ?: return
         val workspace = current.workspace ?: return
-        val target = (current.options.validate() as? OptionsValidation.Valid)?.target ?: return
+        val target = (current.options.validate() as? OptionsValidation.Valid)?.target?.allowing(formFile) ?: return
         if (resizeJob?.isActive == true) return
 
         activity.update { it.copy(isProcessing = true, progress = null, problem = null) }
@@ -188,7 +191,7 @@ class ResizeViewModel @Inject constructor(
                                 format = target.format,
                                 maxBytes = target.maxBytes,
                                 cropped = outcome.cropped,
-                                padded = outcome.padded,
+                                enlarged = outcome.enlarged,
                             ),
                         )
                     }
@@ -242,7 +245,7 @@ class ResizeViewModel @Inject constructor(
             try {
                 val exported = exports.save(
                     file = File(result.path),
-                    displayName = exportFileName(source.displayName, result.sizeBytes, result.format),
+                    displayName = formFile.saveName(result.format) ?: exportFileName(source.displayName, result.sizeBytes, result.format),
                     format = result.format,
                     maxBytes = result.maxBytes,
                     size = result.size,
@@ -269,7 +272,7 @@ class ResizeViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val uri = result.savedUri?.let(Uri::parse)
-                    ?: exports.shareableCopy(File(result.path), exportFileName(source.displayName, result.sizeBytes, result.format))
+                    ?: exports.shareableCopy(File(result.path), formFile.saveName(result.format) ?: exportFileName(source.displayName, result.sizeBytes, result.format))
                 _events.send(ResizeEvent.Share(uri, result.format.mimeType))
             } catch (e: CancellationException) {
                 throw e
@@ -307,7 +310,7 @@ class ResizeViewModel @Inject constructor(
     private fun restoreSession(): ResizeSession =
         savedStateHandle.get<String>(KEY_SESSION)
             ?.let { runCatching { sessionJson.decodeFromString(ResizeSession.serializer(), it) }.getOrNull() }
-            ?: ResizeSession(options = formFile?.let(ResizeOptions::forForm) ?: ResizeOptions())
+            ?: ResizeSession(options = formFile?.let(ResizeOptions::forForm) ?: ResizeOptions.upTo(savedStateHandle[ToolRoute.LIMIT_KB]))
 
     private data class Activity(
         val isImporting: Boolean = false,

@@ -94,7 +94,7 @@ fun SplitPdfRoute(
             heading = stringResource(R.string.split_heading),
             body = stringResource(R.string.split_body),
             pickLabel = stringResource(R.string.split_pick),
-            icon = R.drawable.ic_tool_split_pdf,
+            art = R.drawable.art_split,
             isLoading = activity.isImporting,
             snackbarHostState = snackbarHostState,
             onBack = onBack,
@@ -140,6 +140,7 @@ fun SplitPdfRoute(
         onDismissPassword = viewModel::dismissPassword,
         onCancelWork = viewModel::cancelWork,
         onDismissProblem = viewModel::dismissProblem,
+        art = R.drawable.art_split,
     )
 }
 

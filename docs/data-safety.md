@@ -19,7 +19,7 @@ was corrected to the answers below.
 |---|---|---|
 | Does your app collect or share any of the required user data types? | **Yes** | The AdMob SDK does, for ads. |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | AdMob and Play Billing use HTTPS. |
-| Do you provide a way for users to request that their data is deleted? | **No** | Nothing is held on a server to delete. Uninstalling removes everything on the device, and the advertising ID is reset from Android's own settings. |
+| Do you provide a way for users to request that their data is deleted? | **No** | Nothing is held on a server to delete. Uninstalling removes the settings and working copies on the device (files the user saved to Pictures or Documents stay), and the advertising ID is reset from Android's own settings. |
 | Is your app designed for children? | **No** | Target audience is 18 and over. |
 
 | Question | Answer |
@@ -48,7 +48,7 @@ location permission and never reads the phone's location.
 
 ### App activity — App interactions
 
-App launches, ad taps and video views measured by AdMob. FormKit adds no analytics of its own and
+App launches, ad taps and video views measured by AdMob. FormKit adds no analytics of its own (MediaPipe's usage reports to Google are switched off when the app is built, see `QuietMediaPipe` in `app/build.gradle.kts`) and
 records nothing about which tools you use.
 
 ### App info and performance — Diagnostics

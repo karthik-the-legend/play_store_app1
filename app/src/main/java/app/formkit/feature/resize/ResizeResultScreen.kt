@@ -1,5 +1,10 @@
 package app.formkit.feature.resize
 
+import app.formkit.core.ui.theme.tones
+import kotlin.math.abs
+import app.formkit.core.ui.components.BeforeAfter
+import app.formkit.core.forms.FileType
+import app.formkit.core.forms.FileFacts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,6 +73,7 @@ internal fun ResizeResultScreen(
                 onSave = onSave,
                 onShare = onShare,
                 onDoAnother = onDoAnother,
+                onEdit = onBack,
             )
         },
     ) { innerPadding ->
@@ -79,8 +85,12 @@ internal fun ResizeResultScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
             ResultHeadline(source.sizeBytes, result)
-            FormChecklistCard(formFile, result.sizeBytes, result.size, result.format == OutputFormat.Jpeg, result.padded)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            FormChecklistCard(formFile?.id, FileFacts(result.sizeBytes, if (result.format == OutputFormat.Jpeg) FileType.Jpeg else FileType.Png, result.size), File(result.path), result.enlarged)
+            // Only pictures of the same shape can lie on top of each other; a cropped one is shown beside its original.
+            val ratio = source.width.toFloat() / source.height
+            val sameShape = abs(ratio - result.width.toFloat() / result.height) < ratio * 0.01f
+            if (sameShape) BeforeAfter(File(source.path), File(result.path), ratio.coerceAtLeast(0.75f))
+            if (!sameShape) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
                 PreviewTile(
                     label = stringResource(R.string.resize_result_before),
                     image = File(source.path),
@@ -115,8 +125,8 @@ internal fun ResizeResultScreen(
 private fun ResultHeadline(originalBytes: Long, result: ResizeResult) {
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = MaterialTheme.tones.success.wash,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.popsIn(0.92f).fillMaxWidth(),
     ) {
         Column(

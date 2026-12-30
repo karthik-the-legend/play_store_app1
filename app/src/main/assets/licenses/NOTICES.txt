@@ -1,0 +1,45 @@
+FormKit is built with these open-source parts. Thank you to everyone who made them.
+
+Apache License 2.0
+(the full licence follows below)
+
+AndroidX and Jetpack Compose, with Material 3, CameraX, Navigation, DataStore, Lifecycle, ExifInterface and Hilt extensions, and Accompanist. The Android Open Source Project and Google.
+
+Kotlin, kotlinx.coroutines, kotlinx.serialization, atomicfu, immutable collections and Compose Multiplatform. JetBrains.
+
+Dagger and Hilt. Google.
+
+Coil. The Coil contributors.
+
+Telephoto. Saket Narayan.
+
+PdfBox-Android. Tom Roush, based on Apache PDFBox. This product includes software developed at The Apache Software Foundation (apache.org).
+
+MediaPipe Tasks, with the selfie segmentation and BlazeFace models. Google. FormKit changes one thing in it: its usage reports to Google are switched off. The parts inside MediaPipe have their own notices below.
+
+Guava, Flogger, AutoValue, Error Prone annotations, J2ObjC annotations, Firebase encoders and DataTransport. Google.
+
+Okio. Square.
+
+Poko annotations. Drew Hamilton. JSpecify. The JSpecify authors. Jakarta Inject and javax.inject.
+
+BSD 3-Clause License
+
+Protocol Buffers. Google. The full licence follows below.
+
+MIT License
+
+Checker Framework qualifiers. The Checker Framework developers. The full licence follows below.
+
+ISC License
+
+Lucide icons. The Lucide contributors, with icons from Feather by Cole Bemis (MIT). The full licence follows below.
+
+SIL Open Font License 1.1
+
+Plus Jakarta Sans, Inter and IBM Plex Mono. The full licence of each font follows below.
+
+Google services, under Google's own terms
+
+Google Mobile Ads, the User Messaging Platform and Google Play Billing. These are not open source.
+

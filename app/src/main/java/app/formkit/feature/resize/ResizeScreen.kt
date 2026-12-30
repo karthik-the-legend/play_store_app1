@@ -505,7 +505,7 @@ private fun ProcessingDialog(progress: TargetProgress?, onCancel: () -> Unit) {
             stringResource(R.string.resize_processing_trying, progress.size.toString(), progress.quality)
         else -> stringResource(R.string.resize_processing_trying_png, progress.size.toString())
     }
-    ProgressDialog(stringResource(R.string.resize_processing_title), detail, onCancel)
+    ProgressDialog(stringResource(R.string.resize_processing_title), detail, onCancel, art = R.drawable.art_filesize)
 }
 
 private class ProblemText(

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="window_background">#FF121318</color>
-    <color name="brand_glyph">#FFBFBDFF</color>
+    <color name="window_background">#FF0C0F18</color>
+    <color name="brand_glyph">#FFA8A2FF</color>
 </resources>

@@ -7,6 +7,7 @@ import app.formkit.core.imaging.OutputFormat
 import app.formkit.core.imaging.PixelSize
 import app.formkit.core.imaging.SizeTarget
 import app.formkit.core.imaging.TargetInput
+import app.formkit.core.storage.takeWhole
 import kotlinx.serialization.Serializable
 
 enum class SizePreset(val kilobytes: Int?) {
@@ -73,6 +74,13 @@ data class ResizeOptions(
 
     companion object {
         /** The settings a form asks for, everything still editable. */
+        /** Settings for a limit typed into Home's search, or the usual ones. */
+        fun upTo(kilobytes: Int?): ResizeOptions {
+            if (kilobytes == null) return ResizeOptions()
+            val preset = SizePreset.entries.firstOrNull { it.kilobytes == kilobytes }
+            return if (preset != null) ResizeOptions(sizePreset = preset) else ResizeOptions(sizePreset = SizePreset.Custom, customKb = kilobytes.toString())
+        }
+
         fun forForm(file: FormFile): ResizeOptions {
             val preset = SizePreset.entries.firstOrNull { it.kilobytes == file.maxKb } ?: SizePreset.Custom
             val dimensions = when (file.size) {
@@ -119,7 +127,7 @@ data class ResizeResult(
     val format: OutputFormat,
     val maxBytes: Long,
     val cropped: Boolean,
-    val padded: Boolean = false,
+    val enlarged: Boolean = false,
     val savedUri: String? = null,
     val savedName: String? = null,
 ) {
@@ -141,9 +149,10 @@ data class ResizeSession(
  */
 fun exportFileName(sourceName: String, sizeBytes: Long, format: OutputFormat): String {
     val base = sourceName.substringBeforeLast('.')
-        .replace(Regex("[^\\p{L}\\p{N}_-]+"), "_")
+        // \p{M} too: Hindi and other Indian scripts write their vowels as marks, and a name without them is wrong.
+        .replace(Regex("[^\\p{L}\\p{M}\\p{N}_-]+"), "_")
         .trim('_')
-        .take(40)
+        .takeWhole(40)
         .takeUnless { it.isEmpty() || it.all(Char::isDigit) }
         ?: "FormKit"
     val size = if (sizeBytes < ResizeOptions.BYTES_PER_KB) "${sizeBytes}B" else "${sizeBytes / ResizeOptions.BYTES_PER_KB}KB"

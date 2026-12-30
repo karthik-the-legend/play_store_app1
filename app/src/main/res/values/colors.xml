@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Mirrors the Compose palette in core/ui/theme/Color.kt so launch has no colour jump. -->
-    <color name="window_background">#FFF5F5FA</color>
-    <color name="brand_glyph">#FF3F3CBB</color>
-    <color name="launcher_background">#FF3F3CBB</color>
+    <color name="window_background">#FFF7F8FC</color>
+    <color name="brand_glyph">#FF4F46E5</color>
+    <color name="launcher_background">#FF4F46E5</color>
 </resources>

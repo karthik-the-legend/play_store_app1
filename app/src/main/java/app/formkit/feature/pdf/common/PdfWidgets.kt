@@ -1,5 +1,11 @@
 package app.formkit.feature.pdf.common
 
+import androidx.compose.runtime.remember
+import java.io.File
+import app.formkit.core.ui.components.FormChecklistCard
+import app.formkit.core.forms.FileType
+import app.formkit.core.forms.FileFacts
+import app.formkit.core.ui.theme.tones
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,7 +74,7 @@ fun PdfToolStartScreen(
     heading: String,
     body: String,
     pickLabel: String,
-    @DrawableRes icon: Int,
+    @DrawableRes art: Int,
     isLoading: Boolean,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
@@ -79,7 +85,7 @@ fun PdfToolStartScreen(
 ) {
     ToolStartScreen(
         title = title,
-        icon = icon,
+        art = art,
         heading = heading,
         body = body,
         isLoading = isLoading,
@@ -247,6 +253,10 @@ fun PdfResultLayout(
     badge: String? = null,
     /** The file's size before, when this tool made it smaller. The headline then counts down from it to the second number. */
     shrunk: Pair<Long, Long>? = null,
+    /** The one PDF this made, to be checked. Null when it made several files or pictures. */
+    made: File? = null,
+    /** The exam certificates it was made for, by id. */
+    documents: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ResultShownEffect(resultKey)
@@ -260,6 +270,7 @@ fun PdfResultLayout(
                 onSave = onSave,
                 onShare = onShare,
                 onDoAnother = onDoAnother,
+                onEdit = onBack,
                 savedLabel = savedLabel,
             )
         },
@@ -273,8 +284,8 @@ fun PdfResultLayout(
         ) {
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = MaterialTheme.tones.success.wash,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.popsIn(0.92f).fillMaxWidth(),
             ) {
                 Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -290,6 +301,7 @@ fun PdfResultLayout(
                 }
             }
             content()
+            if (made != null) FormChecklistCard(documents, remember(made) { FileFacts(made.length(), FileType.Pdf) }, made)
             ProOfferCard()
         }
     }
