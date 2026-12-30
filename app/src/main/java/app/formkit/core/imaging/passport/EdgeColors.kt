@@ -16,7 +16,7 @@ object EdgeColors {
     /**
      * Rewrites the colour of every partly transparent pixel in [argb] (row by row, [width] wide, the
      * alpha already set) inside the rectangle [left]..[right) × [top]..[bottom). Pixels outside the
-     * rectangle are read but not changed, so callers can pass a margin of [RADIUS] around it.
+     * rectangle are read but not changed, so callers can pass a margin of [radius] around it.
      */
     fun decontaminate(
         argb: IntArray,
@@ -26,6 +26,7 @@ object EdgeColors {
         top: Int = 0,
         right: Int = width,
         bottom: Int = height,
+        radius: Int = RADIUS,
     ) {
         require(argb.size == width * height) { "Pixel count doesn't match ${width}x$height" }
         if (right <= left || bottom <= top || !hasSoftPixel(argb, width, height, left, top, right, bottom)) return
@@ -42,10 +43,10 @@ object EdgeColors {
             green[i] = ((argb[i] shr 8) and 0xFF) * w
             blue[i] = (argb[i] and 0xFF) * w
         }
-        val meanWeight = Grid.boxMean(weights, width, height, RADIUS)
-        val meanRed = Grid.boxMean(red, width, height, RADIUS)
-        val meanGreen = Grid.boxMean(green, width, height, RADIUS)
-        val meanBlue = Grid.boxMean(blue, width, height, RADIUS)
+        val meanWeight = Grid.boxMean(weights, width, height, radius)
+        val meanRed = Grid.boxMean(red, width, height, radius)
+        val meanGreen = Grid.boxMean(green, width, height, radius)
+        val meanBlue = Grid.boxMean(blue, width, height, radius)
         for (y in max(0, top) until min(height, bottom)) {
             for (x in max(0, left) until min(width, right)) {
                 val i = y * width + x

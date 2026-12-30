@@ -83,6 +83,3 @@ ID.
 
 - **The ₹299 price** is what the test store shows; set the real price when you create the product.
 - **A feature graphic** (1024 × 500) still has to be made.
-- **Hindi and Kannada** translations: the app already filters to `en`, `hi` and `kn`, but only
-  English strings exist. Adding them later is a `values-hi/strings.xml` and `values-kn/strings.xml`
-  away.

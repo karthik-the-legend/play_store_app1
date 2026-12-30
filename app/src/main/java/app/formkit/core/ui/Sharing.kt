@@ -31,6 +31,14 @@ fun Context.shareFiles(uris: List<Uri>, mimeType: String, chooserTitle: String):
     return startChooser(send, chooserTitle)
 }
 
+/** Shows a saved file in whichever app opens that kind. Returns false if there's none. */
+fun Context.openFile(uri: Uri, mimeType: String): Boolean = try {
+    startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mimeType).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+}
+
 private fun Context.startChooser(send: Intent, chooserTitle: String): Boolean = try {
     startActivity(Intent.createChooser(send, chooserTitle))
     true

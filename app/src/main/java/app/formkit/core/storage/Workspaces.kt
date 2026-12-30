@@ -6,6 +6,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,7 +21,8 @@ class Workspaces @Inject constructor(
 ) {
 
     suspend fun create(tool: String): File = withContext(ioDispatcher) {
-        File(context.cacheDir, "$tool-${System.currentTimeMillis()}").apply { mkdirs() }
+        // Two may start in the same millisecond, and one deleting its folder mustn't take the other's.
+        File(context.cacheDir, "$tool-${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(8)}").apply { mkdirs() }
     }
 
     suspend fun delete(path: String) {

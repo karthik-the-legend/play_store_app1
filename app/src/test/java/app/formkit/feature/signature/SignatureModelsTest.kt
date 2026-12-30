@@ -105,7 +105,7 @@ class SignatureModelsTest {
         val first = DrawnStroke(0.01f, listOf(0.1f, 0.1f, 0.2f, 0.2f))
         val second = DrawnStroke(0.01f, listOf(0.5f, 0.5f))
 
-        assertEquals(Drawing(listOf(first)), (Drawing() + first + second).undo())
+        assertEquals(listOf(first), (Drawing() + first + second).undo().strokes)
         assertTrue(Drawing().undo().isEmpty)
     }
 

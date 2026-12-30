@@ -1,5 +1,13 @@
 package app.formkit.core.ui.components
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import app.formkit.core.ui.theme.tones
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -7,12 +15,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -36,7 +42,7 @@ import app.formkit.R
 import app.formkit.core.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-/** Save, Share and Do another, shared by every tool's result screen. */
+/** Save first, then Share, Edit again and Start new, shared by every tool's result screen. */
 @Composable
 fun ExportActionsBar(
     isSaved: Boolean,
@@ -44,6 +50,7 @@ fun ExportActionsBar(
     onSave: () -> Unit,
     onShare: () -> Unit,
     onDoAnother: () -> Unit,
+    onEdit: (() -> Unit)? = null,
     savedLabel: String = stringResource(R.string.export_saved_indicator),
 ) {
     BottomActionBar {
@@ -57,27 +64,25 @@ fun ExportActionsBar(
                 enabled = !isSaving,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            OutlinedButton(
-                onClick = onShare,
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 56.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_share), contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(Spacing.small))
-                Text(stringResource(R.string.export_share))
-            }
-            OutlinedButton(
-                onClick = onDoAnother,
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 56.dp),
-            ) {
-                Text(stringResource(R.string.export_do_another), textAlign = TextAlign.Center)
-            }
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            SmallAction(R.drawable.ic_share, stringResource(R.string.export_share), onShare)
+            if (onEdit != null) SmallAction(R.drawable.ic_edit, stringResource(R.string.export_edit), onEdit)
+            SmallAction(R.drawable.ic_add, stringResource(R.string.export_do_another), onDoAnother)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.SmallAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.small,
+        contentPadding = PaddingValues(horizontal = Spacing.extraSmall, vertical = Spacing.small),
+        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 60.dp),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
         }
     }
 }
@@ -86,8 +91,8 @@ fun ExportActionsBar(
 private fun SavedIndicator(label: String) {
     Surface(
         shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = MaterialTheme.tones.success.wash,
+        contentColor = MaterialTheme.tones.success.ink,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(

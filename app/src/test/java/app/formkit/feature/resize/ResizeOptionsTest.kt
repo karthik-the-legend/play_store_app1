@@ -61,7 +61,7 @@ class ResizeOptionsTest {
     fun `a minimum must be below the limit`() {
         val withMinimum = ResizeOptions(sizePreset = SizePreset.Kb20, showMinimum = true)
 
-        assertEquals(10_000L, valid(withMinimum.copy(minKb = "10")).minBytes)
+        assertEquals(10_240L, valid(withMinimum.copy(minKb = "10")).minBytes)
         assertEquals(setOf(OptionsError.MinimumAboveMaximum), errors(withMinimum.copy(minKb = "20")))
         assertEquals(setOf(OptionsError.MinimumTooSmall), errors(withMinimum.copy(minKb = "0")))
         assertNull("an empty minimum is optional", valid(withMinimum.copy(minKb = "")).minBytes)

@@ -17,6 +17,8 @@ data class SizeTarget(
      * looks closest to the original once shown full screen (if the codec can judge that).
      */
     val pickSharpest: Boolean = false,
+    /** How far [exactSize] may grow, in the same shape, when the best file at that size is under [minBytes]. Null keeps it exact. */
+    val growTo: PixelSize? = null,
 ) {
     init {
         require(maxBytes > 0) { "maxBytes must be positive" }
@@ -28,7 +30,11 @@ data class TargetProgress(val size: PixelSize, val quality: Int?)
 
 sealed interface TargetOutcome {
     /** [bytes] is never larger than the target's maximum. [quality] is null for PNG. */
-    class Fitted(val bytes: ByteArray, val size: PixelSize, val quality: Int?) : TargetOutcome
+    class Fitted(
+        val bytes: ByteArray,
+        val size: PixelSize,
+        val quality: Int?,
+    ) : TargetOutcome
 
     /** Even the smallest encoding allowed was over the limit. */
     data class TooLarge(val smallestBytes: Long, val size: PixelSize, val canDownscale: Boolean) : TargetOutcome
@@ -120,7 +126,33 @@ class SizeTargeter<I>(private val codec: ImageCodec<I>) {
 
         val fit = bestFit ?: return checkNotNull(lastMiss)
         val chosen = if (target.pickSharpest) sharpestNearby(source, sourceSize, fit, target, floorEdge, onProgress) else fit
-        return checkMinimum(chosen, target)
+        return checkMinimum(insideRange(source, sourceSize, chosen, target, floorEdge, onProgress), target)
+    }
+
+    /**
+     * A narrow range, such as 190 to 200 KB, can fall between two quality steps at one size. Slightly
+     * different sizes put those steps elsewhere, so a few are tried when [fit] is just under the minimum.
+     */
+    private suspend fun insideRange(
+        source: I,
+        sourceSize: PixelSize,
+        fit: TargetOutcome.Fitted,
+        target: SizeTarget,
+        floorEdge: Int,
+        onProgress: (TargetProgress) -> Unit,
+    ): TargetOutcome.Fitted {
+        val minBytes = target.minBytes ?: return fit
+        // Best quality at full size is as much as this photo has.
+        if (fit.bytes.size >= minBytes || target.format != OutputFormat.Jpeg || (fit.size == sourceSize && fit.quality == MAX_QUALITY)) return fit
+        val baseScale = fit.size.width.toDouble() / sourceSize.width
+        val aim = sqrt((minBytes + target.maxBytes) / 2.0 / fit.bytes.size)
+        for (factor in RANGE_FACTORS) {
+            val size = sizeAt(sourceSize, min(1.0, baseScale * aim * factor), floorEdge)
+            if (size == fit.size) continue
+            val found = withImageAt(source, size) { searchQuality(it, size, target, SHARPEST_QUALITY_FLOOR, onProgress) }.best ?: continue
+            if (found.bytes.size >= minBytes) return TargetOutcome.Fitted(found.bytes, size, found.quality)
+        }
+        return fit
     }
 
     /**
@@ -144,6 +176,8 @@ class SizeTargeter<I>(private val codec: ImageCodec<I>) {
             val size = sizeAt(sourceSize, min(1.0, baseScale * factor), floorEdge)
             if (size.pixels <= best.size.pixels || size.pixels > SHARPEST_MAX_PIXELS) break
             val found = withImageAt(source, size) { searchQuality(it, size, target, SHARPEST_QUALITY_FLOOR, onProgress) }.best ?: break
+            // A sharper file is no use if it falls under a minimum the first one met.
+            if (found.bytes.size < (target.minBytes ?: 0) && fit.bytes.size >= (target.minBytes ?: 0)) continue
             val score = codec.similarity(source, found.bytes) ?: break
             if (score > bestScore) {
                 bestScore = score
@@ -240,7 +274,8 @@ class SizeTargeter<I>(private val codec: ImageCodec<I>) {
 
     private fun checkMinimum(fit: TargetOutcome.Fitted, target: SizeTarget): TargetOutcome {
         val minBytes = target.minBytes ?: return fit
-        return if (fit.bytes.size < minBytes) TargetOutcome.TooSmall(fit.bytes.size.toLong(), fit.size) else fit
+        if (fit.bytes.size >= minBytes) return fit
+        return TargetOutcome.TooSmall(fit.bytes.size.toLong(), fit.size)
     }
 
     private class Encoded(val bytes: ByteArray, val quality: Int?)
@@ -248,6 +283,28 @@ class SizeTargeter<I>(private val codec: ImageCodec<I>) {
     private class Search(val best: Encoded?, val smallestBytes: Long)
 
     companion object {
+        /**
+         * Some forms prefer a size, such as 140×60, whose best file can't reach their own minimum KB.
+         * [attempt] is asked for that size first, then for larger ones of the same shape up to
+         * [SizeTarget.growTo], each drawn afresh from the original, so the extra bytes are real detail.
+         * Files are never filled out with blank data.
+         */
+        suspend fun growing(target: SizeTarget, attempt: suspend (SizeTarget) -> TargetOutcome): TargetOutcome {
+            val first = attempt(target)
+            val exact = target.exactSize ?: return first
+            val limit = target.growTo ?: return first
+            val largest = minOf(limit.width.toDouble() / exact.width, limit.height.toDouble() / exact.height)
+            var outcome = first
+            var scale = 1.0
+            while (outcome is TargetOutcome.TooSmall && scale < largest) {
+                // The last step lands on the limit itself rather than past it.
+                scale = min(scale * GROWTH_STEP, largest)
+                outcome = attempt(target.copy(exactSize = exact.scaledBy(scale)))
+            }
+            return if (outcome is TargetOutcome.Fitted) outcome else first
+        }
+
+        private const val GROWTH_STEP = 1.12
         const val MIN_QUALITY = 1
         const val MAX_QUALITY = 100
         const val MAX_QUALITY_STEPS = 8
@@ -264,6 +321,9 @@ class SizeTargeter<I>(private val codec: ImageCodec<I>) {
         /** Widths to try for the sharpest result, as multiples of the first fit's. */
         val SHARPEST_FACTORS = listOf(1.2, 1.45, 1.75, 2.1)
         const val SHARPEST_QUALITY_FLOOR = 25
+
+        /** Widths to try for a narrow range, as multiples of the one expected to land in its middle. */
+        private val RANGE_FACTORS = listOf(1.0, 1.05, 0.95, 1.1, 0.9, 1.15, 0.85)
         const val SHARPEST_MAX_PIXELS = 4_000_000L
         private const val SHARPEST_PAST_PEAK = 0.002
     }

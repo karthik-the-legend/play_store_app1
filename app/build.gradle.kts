@@ -1,3 +1,12 @@
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -41,8 +50,8 @@ android {
         applicationId = "app.formkit"
         minSdk = 24
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.1.0"
 
         // Off for the launch: print sheets carry no watermark for anyone, so there's nothing for the
         // rewarded ad or Pro to remove. True brings back the free version's margin note.
@@ -107,7 +116,7 @@ android {
     androidResources {
         // English ships first; Hindi and Kannada are the next translations. Filtering here
         // also drops the dozens of languages AndroidX bundles, which we can't use anyway.
-        localeFilters += listOf("en", "hi", "kn")
+        localeFilters += "en"
         // MediaPipe memory-maps its model, which only works when the asset isn't compressed.
         noCompress += "tflite"
     }
@@ -118,11 +127,49 @@ android {
         abi { enableSplit = true }
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.maxHeapSize = "1536m"
+                // Screens are written to build/screens on every run; nothing is compared.
+                it.systemProperty("roborazzi.test.record", "true")
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                // Robolectric keeps its Android files under user.home and cannot read them from a path with a space.
+                it.systemProperty("user.home", gradle.gradleUserHomeDir.resolve("robolectric").path)
+            }
+        }
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+/**
+ * MediaPipe reports how often and how fast its tasks run to Google, with no setting to stop it. FormKit promises no
+ * analytics, so the one place that picks its logger is pointed at the library's own logger that does nothing.
+ */
+abstract class QuietMediaPipe : AsmClassVisitorFactory<InstrumentationParameters.None> {
+    override fun isInstrumentable(classData: ClassData) = classData.className == "com.google.mediapipe.tasks.core.logging.TasksStatsLoggerFactory"
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor =
+        object : ClassVisitor(Opcodes.ASM9, nextClassVisitor) {
+            override fun visitMethod(access: Int, name: String?, descriptor: String?, signature: String?, exceptions: Array<out String>?): MethodVisitor =
+                object : MethodVisitor(Opcodes.ASM9, super.visitMethod(access, name, descriptor, signature, exceptions)) {
+                    override fun visitMethodInsn(opcode: Int, owner: String, name: String, descriptor: String, isInterface: Boolean) {
+                        val real = "com/google/mediapipe/tasks/core/logging/TasksStatsProtoLogger"
+                        val quiet = "com/google/mediapipe/tasks/core/logging/TasksStatsDummyLogger"
+                        super.visitMethodInsn(opcode, if (owner == real) quiet else owner, name, descriptor.replace(real, quiet), isInterface)
+                    }
+                }
+        }
+}
+
+androidComponents {
+    onVariants { it.instrumentation.transformClassesWith(QuietMediaPipe::class.java, InstrumentationScope.ALL) {} }
 }
 
 dependencies {
@@ -138,6 +185,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.telephoto.coil)
 
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
@@ -165,6 +213,14 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.turbine)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Renders real screens to PNGs on this computer, so a design change can be looked at without a phone.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.androidx.test.core)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

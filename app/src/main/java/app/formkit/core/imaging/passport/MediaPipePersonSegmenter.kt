@@ -2,6 +2,8 @@ package app.formkit.core.imaging.passport
 
 import android.content.Context
 import android.graphics.Bitmap
+import app.formkit.core.imaging.AndroidImageCodec
+import app.formkit.core.imaging.PixelSize
 import android.os.Build
 import app.formkit.core.di.DefaultDispatcher
 import com.google.mediapipe.framework.image.BitmapImageBuilder
@@ -49,10 +51,33 @@ class MediaPipePersonSegmenter @Inject constructor(
     override suspend fun segment(image: Bitmap): ForegroundMask = withContext(dispatcher) {
         val input = if (image.config == Bitmap.Config.ARGB_8888) image else image.copy(Bitmap.Config.ARGB_8888, false)
         try {
-            MaskRefinement.refine(closerConfidence(input), lumaOf(input))
+            withLooseHair(MaskRefinement.refine(closerConfidence(input), lumaOf(input)), input)
         } finally {
             if (input !== image) input.recycle()
         }
+    }
+
+    /** [mask] with loose hair brought back (see [HairEdges]), or [mask] itself when the background is too busy or memory too short. */
+    internal fun withLooseHair(mask: ForegroundMask, photo: Bitmap): ForegroundMask = try {
+        val size = PixelSize(photo.width, photo.height)
+        val small = if (size.longEdge <= HAIR_LONG_EDGE) size else size.scaledBy(HAIR_LONG_EDGE.toDouble() / size.longEdge)
+        val pixels = IntArray(small.width * small.height)
+        val shrunk = if (small == size) photo else AndroidImageCodec().scale(photo, small)
+        shrunk.getPixels(pixels, 0, small.width, 0, 0, small.width, small.height)
+        if (shrunk !== photo) shrunk.recycle()
+        val alpha = FloatArray(mask.alpha.size) { (mask.alpha[it].toInt() and 0xFF) / 255f }
+        val before = Grid.upsample(alpha, mask.width, mask.height, small.width, small.height)
+        val after = before.copyOf()
+        if (!HairEdges.restore(after, pixels, small.width, small.height)) {
+            mask
+        } else {
+            // Only what was added is carried back, so the outline keeps its own sharpness.
+            for (i in after.indices) after[i] -= before[i]
+            val added = Grid.upsample(after, small.width, small.height, mask.width, mask.height)
+            ForegroundMask(mask.width, mask.height, ByteArray(alpha.size) { ((alpha[it] + added[it]).coerceIn(0f, 1f) * 255f + 0.5f).toInt().toByte() })
+        }
+    } catch (_: OutOfMemoryError) {
+        mask
     }
 
     /** The model's answer for the whole photo, with a second, closer look at the head and upper body. */
@@ -114,6 +139,7 @@ class MediaPipePersonSegmenter @Inject constructor(
 
     private companion object {
         const val MODEL_ASSET = "selfie_segmenter.tflite"
+        const val HAIR_LONG_EDGE = 1024
     }
 }
 

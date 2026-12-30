@@ -93,7 +93,7 @@ import app.formkit.core.ui.components.rememberStorageAwareSave
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
 import app.formkit.feature.pdf.common.ChipChoice
-import app.formkit.feature.pdf.common.NoticeCard
+import app.formkit.core.ui.components.NoticeCard
 import app.formkit.feature.pdf.common.PdfPreviewCard
 import app.formkit.feature.pdf.common.PdfResultLayout
 import app.formkit.feature.pdf.common.PdfToolDialogs
@@ -150,6 +150,7 @@ fun ScanRoute(
             BackHandler(onBack = viewModel::backToPages)
             ScanResultScreen(
                 result = result,
+                documents = viewModel.documentsId,
                 paper = state.paper,
                 isSaving = activity.isSaving,
                 snackbarHostState = snackbarHostState,
@@ -218,6 +219,7 @@ fun ScanRoute(
         onDismissPassword = viewModel::dismissPassword,
         onCancelWork = viewModel::cancelWork,
         onDismissProblem = viewModel::dismissProblem,
+        art = R.drawable.art_scanner,
     )
 }
 
@@ -235,15 +237,14 @@ private fun ScanStartScreen(
         heading = stringResource(R.string.scan_heading),
         body = stringResource(R.string.scan_body),
         pickLabel = stringResource(if (hasCamera) R.string.scan_start_camera else R.string.scan_pick_photos),
-        icon = R.drawable.ic_tool_scan,
+        art = R.drawable.art_scanner,
         isLoading = isLoading,
         snackbarHostState = snackbarHostState,
         onBack = onBack,
         onPick = if (hasCamera) onScan else onPickPhotos,
+        secondaryLabel = if (hasCamera) stringResource(R.string.scan_start_photos) else null,
+        onSecondary = onPickPhotos,
     ) {
-        if (hasCamera) {
-            TextButton(onClick = onPickPhotos) { Text(stringResource(R.string.scan_start_photos)) }
-        }
         NoticeCard(stringResource(R.string.scan_tips_title), stringResource(R.string.scan_tips_body))
     }
 }
@@ -707,6 +708,7 @@ private fun CornerEditor(page: ScanPage, onCornersChange: (PageCorners) -> Unit,
 @Composable
 private fun ScanResultScreen(
     result: ScanResult,
+    documents: String?,
     paper: PaperSize,
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
@@ -724,6 +726,8 @@ private fun ScanResultScreen(
     )
     PdfResultLayout(
         resultKey = result.path,
+        made = File(result.path),
+        documents = documents,
         title = stringResource(R.string.scan_result_title),
         sizeHeadline = formatSize(result.sizeBytes),
         details = stringResource(

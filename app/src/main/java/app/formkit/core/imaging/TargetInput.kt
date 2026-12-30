@@ -1,5 +1,7 @@
 package app.formkit.core.imaging
 
+import kotlin.math.min
+
 enum class OptionsError {
     CustomSizeMissing,
     CustomSizeTooSmall,
@@ -21,6 +23,7 @@ sealed interface OptionsValidation {
 object TargetInput {
     /** 1 KB = 1000 bytes. A file under N × 1000 bytes also passes portals that count 1024. */
     const val BYTES_PER_KB = 1000L
+    const val BYTES_PER_KB_BINARY = 1024L
     const val MIN_KB = 5
     const val MAX_KB = 50_000
     const val MIN_EDGE = 16
@@ -34,6 +37,24 @@ object TargetInput {
             typed == null -> errors += OptionsError.CustomSizeMissing
             typed < MIN_KB -> errors += OptionsError.CustomSizeTooSmall
             typed > MAX_KB -> errors += OptionsError.CustomSizeTooLarge
+            else -> return typed
+        }
+        return null
+    }
+
+    /**
+     * The fewest bytes that count as [minKb] KB everywhere. A maximum is safest at 1000 bytes per KB,
+     * but a minimum is safest at 1024: 10,100 bytes is "9.9 KB" on a site that divides by 1024.
+     */
+    fun minimumBytes(minKb: Int, maxBytes: Long): Long = min(minKb * BYTES_PER_KB_BINARY, maxBytes)
+
+    /** The typed minimum in KB, or null when it's empty or, after recording why in [errors], unusable. */
+    fun minimumKilobytes(text: String, maxKb: Int?, errors: MutableSet<OptionsError>): Int? {
+        if (text.isEmpty()) return null
+        val typed = text.toIntOrNull()
+        when {
+            typed == null || typed < 1 -> errors += OptionsError.MinimumTooSmall
+            maxKb != null && typed >= maxKb -> errors += OptionsError.MinimumAboveMaximum
             else -> return typed
         }
         return null

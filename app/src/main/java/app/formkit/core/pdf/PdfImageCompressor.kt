@@ -67,7 +67,6 @@ class PdfImageCompressor @Inject constructor(
     ): CompressOutcome.Done? = withContext(dispatcher) {
         workDir.mkdirs()
         val photoCount = documents.edit(source) { document -> ImageSurvey.of(document).count { recompressible(it.image) } }
-        Log.d(TAG, "$photoCount photos to recompress")
         if (photoCount == 0) return@withContext null
 
         // The harshest level first: if even that's too big, the photos aren't where the size is.
@@ -77,7 +76,6 @@ class PdfImageCompressor @Inject constructor(
                 documents.edit(source) { document -> rewrite(document, level, onProgress, file) }
                 attempts[level] = file
             }
-            Log.d(TAG, "$level: ${file.length()} bytes for a $maxBytes byte limit")
             return file.length()
         }
 

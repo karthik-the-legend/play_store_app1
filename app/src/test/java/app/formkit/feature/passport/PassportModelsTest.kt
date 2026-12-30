@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PassportModelsTest {
@@ -63,6 +64,21 @@ class PassportModelsTest {
 
         assertEquals(Square2x2Guide, custom.guide(PixelSize(600, 620)))
         assertEquals(Icao35x45Guide, custom.guide(PixelSize(413, 531)))
+    }
+
+    @Test
+    fun `a name strip moves the head guides and the photo above it`() {
+        val frame = PixelSize(413, 531)
+        val labelled = PassportOptions(showLabel = true, labelName = "Asha Rao", labelDate = "25/12/2026")
+        val strip = PhotoLabel.shareAbove(2)
+        assertTrue(labelled.guide(frame).chin < strip)
+
+        // What sat on the plain guides sits on the labelled ones, and turning the strip off undoes it.
+        val plain = Placement(centerX = 300f, centerY = 400f, visibleHeight = 700f)
+        val moved = plain.scaledFromTop(strip)
+        val chin = plain.toSource(0f, PassportOptions().guide(frame).chin * frame.height, frame).second
+        assertEquals(labelled.guide(frame).chin * frame.height, moved.toFrame(300f, chin, frame).second, 0.1f)
+        assertEquals(plain.centerY, moved.scaledFromTop(1 / strip).centerY, 0.01f)
     }
 
     @Test

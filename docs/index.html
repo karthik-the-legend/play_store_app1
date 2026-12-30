@@ -1,0 +1,179 @@
+<!doctype html>
+<!-- Written by docs/_src/build.mjs. Change it there. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FormKit: resize photos, signatures and PDFs for any form</title>
+<meta name="description" content="Fit a photo, signature or PDF to the exact KB and pixels your form asks for. It runs in your browser: nothing is uploaded, no account, no watermark.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0f18" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://karthik-the-legend.github.io/play_store_app1/">
+<meta property="og:title" content="FormKit: resize photos, signatures and PDFs for any form">
+<meta property="og:description" content="Fit a photo, signature or PDF to the exact KB and pixels your form asks for. It runs in your browser: nothing is uploaded, no account, no watermark.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://karthik-the-legend.github.io/play_store_app1/">
+<meta property="og:image" content="https://karthik-the-legend.github.io/play_store_app1/store-assets/feature-graphic-1024x500.png">
+<link rel="icon" href="site/icon.png">
+<link rel="preload" href="site/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/inter.woff2" as="font" type="font/woff2" crossorigin>
+<style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
+<link rel="stylesheet" href="site/site.css">
+<link rel="stylesheet" href="site/home.css">
+<link rel="preload" href="site/sample-view.webp" as="image" fetchpriority="high">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"FormKit","url":"https://karthik-the-legend.github.io/play_store_app1/","inLanguage":"en"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Are my files uploaded anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. The tools run in your browser, on your own device. This website has no server that could receive a file."}},{"@type":"Question","name":"Will the form definitely accept my file?","acceptedAnswer":{"@type":"Answer","text":"Nobody can promise that. FormKit checks size, format and pixels, but the exam body can still refuse a photo for another reason."}},{"@type":"Question","name":"Why does a form ask for a smallest size?","acceptedAnswer":{"@type":"Answer","text":"A very small file often looks blurry. FormKit reaches the smallest size with better quality or more pixels. It never adds blank data to make a file heavier."}},{"@type":"Question","name":"Which files can I use?","acceptedAnswer":{"@type":"Answer","text":"JPG, PNG and WebP pictures, and PDF files. HEIC photos open only in browsers that support them."}},{"@type":"Question","name":"Does it cost anything?","acceptedAnswer":{"@type":"Answer","text":"No. Every tool on this website is free, without an account or a watermark."}}]}]}</script>
+<link rel="modulepreload" href="site/image.js">
+<link rel="modulepreload" href="site/check.js">
+<link rel="modulepreload" href="site/pixels.js">
+<script type="module" src="site/ui.js"></script>
+<script type="module" src="site/home.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="in">
+  <a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a>
+  <nav aria-label="Main"><a href="./" aria-current="page">Home</a><a href="photo.html">Photo tools</a><a href="signature.html">Signature tools</a><a href="pdf.html">PDF tools</a><a href="exams.html">Exam requirements</a><a href="about.html">About</a></nav>
+  <a class="btn small" href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Download App</a>
+  <button class="menu" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="site/icons.svg#menu"/></svg></button>
+</div></header>
+<dialog class="drawer" aria-label="Menu">
+  <header><a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a><button class="tap" type="button" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="site/icons.svg#x"/></svg></button></header>
+  <nav aria-label="Main"><a href="./" aria-current="page">Home</a>
+  <details><summary>Photo tools</summary><a href="photo.html#resize"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scaling"/></svg>Resize Photo</a><a href="photo.html#compress"><svg class="i" aria-hidden="true"><use href="site/icons.svg#minimize-2"/></svg>Compress Photo</a><a href="photo.html#passport"><svg class="i" aria-hidden="true"><use href="site/icons.svg#id-card"/></svg>Passport Size Photo</a><a href="photo.html#background"><svg class="i" aria-hidden="true"><use href="site/icons.svg#paint-bucket"/></svg>Change Photo Background</a><a href="photo.html#sheet"><svg class="i" aria-hidden="true"><use href="site/icons.svg#layout-grid"/></svg>4×6 Print Sheet</a></details>
+  <details><summary>Signature tools</summary><a href="signature.html#photo"><svg class="i" aria-hidden="true"><use href="site/icons.svg#signature"/></svg>Signature Maker</a><a href="signature.html#remove"><svg class="i" aria-hidden="true"><use href="site/icons.svg#eraser"/></svg>Signature Background Remover</a><a href="signature.html#draw"><svg class="i" aria-hidden="true"><use href="site/icons.svg#pen-line"/></svg>Draw Signature</a></details>
+  <details><summary>PDF tools</summary><a href="pdf.html#compress"><svg class="i" aria-hidden="true"><use href="site/icons.svg#minimize-2"/></svg>Compress PDF</a><a href="pdf.html#merge"><svg class="i" aria-hidden="true"><use href="site/icons.svg#files"/></svg>Merge PDF</a><a href="pdf.html#split"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scissors"/></svg>Split PDF</a><a href="pdf.html#images"><svg class="i" aria-hidden="true"><use href="site/icons.svg#file-image"/></svg>Image to PDF</a><a href="pdf.html#pictures"><svg class="i" aria-hidden="true"><use href="site/icons.svg#images"/></svg>PDF to Images</a><a href="pdf.html#scan"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scan-line"/></svg>Scan Documents</a></details>
+  <a href="exams.html">Exam requirements</a><a href="about.html">About</a></nav>
+  <footer><a class="btn" href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="site/icons.svg#smartphone"/></svg>Download Android App</a></footer>
+</dialog>
+<noscript><p class="noscript">This page needs JavaScript, because your files are prepared in this browser and not on a server. Turn it on, then reload the page.</p></noscript>
+<main id="main">
+<section class="hero" id="hero" aria-label="Fit a photo to a limit"><div class="in">
+  <div class="say">
+    <h1>Get your photo under <span id="hero-limit">50 KB</span>.</h1>
+    <p>Pick the limit your form gives. This photo is being resized as you choose, right here in your browser.</p>
+  </div>
+  <div class="dials">
+    <fieldset class="pick limits"><legend>Upload limit</legend><label><input type="radio" name="limit" value="20"><span>20 KB</span></label><label><input type="radio" name="limit" value="50" checked><span>50 KB</span></label><label><input type="radio" name="limit" value="100"><span>100 KB</span></label><label class="own"><span class="hide">Another limit, in KB</span><input id="limit-own" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="Other"><i>KB</i></label></fieldset>
+    <fieldset class="pick shapes"><legend>Size in pixels</legend><label><input type="radio" name="shape" value="same" checked><span>Keep mine</span></label><label><input type="radio" name="shape" value="413x531"><span>413×531</span></label><label><input type="radio" name="shape" value="200x230"><span>200×230</span></label></fieldset>
+  </div>
+  <div class="scene">
+    <div class="form3d">
+      <header aria-hidden="true"><b>Application form</b><span>Sample</span></header>
+      <div class="lines3d" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <figure class="fit" id="fit"><img id="hero-before" src="site/sample-view.webp" width="560" height="737" alt="The photo before" fetchpriority="high"><img id="hero-after" src="site/sample-view.webp" width="560" height="737" alt="The photo after it was fitted"><i></i><input type="range" id="hero-at" min="0" max="100" value="50" aria-label="Compare the photo before and after"><b>Before</b><b>After</b></figure>
+      <p class="boxnote" aria-hidden="true">Photo, up to <span id="box-limit">50 KB</span></p>
+      <p class="signed" aria-hidden="true"><img src="site/sign-clean.webp" alt="" width="840" height="400"><span>Signature</span></p>
+    </div>
+    <div class="scale3d">
+      <p class="who" id="hero-name">Sample photo</p>
+      <dl><div><dt>Before</dt><dd id="was">93 KB</dd><dd id="was-px">560×737 px</dd></div><svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg><div class="now"><dt>After</dt><dd id="now">–</dd><dd id="now-px">&nbsp;</dd></div></dl>
+      <div class="gauge" id="gauge" aria-hidden="true"><i></i><i></i><i></i></div>
+      <p class="ok" id="hero-ok" role="status">&nbsp;</p>
+    </div>
+  </div>
+  <div class="acts"><button class="btn" type="button" id="hero-pick"><svg class="i" aria-hidden="true"><use href="site/icons.svg#upload"/></svg>Use your photo</button><input type="file" id="hero-file" accept="image/*" hidden><button class="btn line" type="button" id="hero-save" disabled><svg class="i" aria-hidden="true"><use href="site/icons.svg#download"/></svg>Download</button>
+    <p class="calm"><svg class="i" aria-hidden="true"><use href="site/icons.svg#lock"/></svg><span>Your photo never leaves this device.</span></p></div>
+</div></section>
+
+<dialog class="sheet" id="jobs" aria-labelledby="jobs-title"><header><div><h2 id="jobs-title">What do you need?</h2><p id="jobs-file"></p></div><button class="tap" type="button" data-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="site/icons.svg#x"/></svg></button></header>
+  <ul class="links" id="jobs-list"></ul></dialog>
+
+<section class="asked" id="tools"><div class="in">
+  <h2>What did your form ask for?</h2>
+  <ul class="asks"><li><a class="go" href="resize-photo-to-20kb.html">“Photo up to 20 KB”<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li><li><a class="go" href="resize-photo-to-50kb.html">“Photo up to 50 KB”<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li><li><a class="go" href="resize-photo-to-100kb.html">“Photo up to 100 KB”<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li><li><a class="go" href="compress-pdf-to-200kb.html">“PDF up to 200 KB”<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li><li><a class="go" href="compress-pdf-to-500kb.html">“PDF up to 500 KB”<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li><li><a class="go" href="passport-size-photo-maker.html">“Passport size photograph”<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li><li><a class="go" href="signature-background-remover.html">“Signature on a clear background”<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></li></ul>
+  <div class="papers"><p>Or start from your exam</p><ul><li><a href="ibps-photo-signature-checker.html">IBPS</a></li><li><a href="sbi-document-checker.html">SBI</a></li><li><a href="ssc-signature.html">SSC</a></li><li><a href="railway-signature.html">Railway</a></li><li><a href="upsc-document-preparation.html">UPSC</a></li><li><a href="neet-document-checker.html">NEET</a></li></ul></div>
+  <div class="papers"><p>Not sure?</p><button class="btn line" type="button" id="any"><svg class="i" aria-hidden="true"><use href="site/icons.svg#upload"/></svg>Choose a file</button><input type="file" id="any-file" accept="image/*,application/pdf" hidden></div>
+</div></section>
+
+<section class="show sign" data-demo="signature"><div class="in">
+  <div class="tell"><h2>Your signature, without the paper.</h2>
+    <p>Photograph it on any page. Ruled lines, shadows and grey paper come out, and the ink stays.</p></div>
+  <figure class="slide" id="sg-slide"><img id="sg-before" src="site/sign-paper.webp" alt="A signature photographed on ruled paper" loading="lazy" width="840" height="400"><img id="sg-after" src="site/sign-clean.webp" alt="The same signature as clean ink" loading="lazy" width="840" height="400"><i></i><input type="range" min="0" max="100" value="50" id="sg-at" aria-label="Compare the paper with the cleaned signature"></figure>
+  <div class="work3">
+    <label class="range"><span>Ink strength</span><input type="range" id="sg-ink" min="0" max="100" value="50"></label>
+    <p class="ok" id="sg-ok" role="status">Drag across the picture to compare.</p>
+    <div class="acts"><button class="btn line" type="button" id="sg-pick"><svg class="i" aria-hidden="true"><use href="site/icons.svg#upload"/></svg>Use your signature</button><input type="file" id="sg-file" accept="image/*" hidden><button class="btn" type="button" id="sg-save" disabled><svg class="i" aria-hidden="true"><use href="site/icons.svg#download"/></svg>Download PNG</button></div>
+    <a class="go" href="signature.html#photo">Set its KB and pixels<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></div>
+</div></section>
+
+<section class="show pdfs" data-demo="compress"><div class="in">
+  <div class="tell"><h2>A lighter PDF that you can still read.</h2>
+    <p>Scans are often far heavier than a form allows. Try it on this one-page sample, then look closely at the words.</p></div>
+  <div class="press3d"><span class="pile" aria-hidden="true"><img src="site/samples/marksheet.webp" alt="" width="300" height="424" loading="lazy"></span>
+    <div class="set3"><p class="who" id="cp-name">Sample marksheet, 1 page</p>
+      <fieldset class="pick "><legend>Upload limit</legend><label><input type="radio" name="cp" value="200" checked><span>200 KB</span></label><label><input type="radio" name="cp" value="100"><span>100 KB</span></label><label><input type="radio" name="cp" value="500"><span>500 KB</span></label></fieldset>
+      <div class="acts"><button class="btn" type="button" id="cp-run"><svg class="i" aria-hidden="true"><use href="site/icons.svg#minimize-2"/></svg><span id="cp-run-text">Compress to 200 KB</span></button><button class="btn line" type="button" id="cp-pick"><svg class="i" aria-hidden="true"><use href="site/icons.svg#upload"/></svg>Use your PDF</button><input type="file" id="cp-file" accept="application/pdf" hidden></div>
+      <p class="ok" id="cp-ok" role="status"></p></div></div>
+  <div class="loupe"><figure><canvas id="cp-before" width="884" height="495" role="img" aria-label="Part of the page before"></canvas><figcaption>Before <b id="cp-was">–</b></figcaption></figure><figure><canvas id="cp-after" width="884" height="495" role="img" aria-label="The same part after compressing"></canvas><figcaption>After <b id="cp-now">–</b></figcaption></figure></div>
+  <div class="ends"><button class="btn" type="button" id="cp-save" hidden><svg class="i" aria-hidden="true"><use href="site/icons.svg#download"/></svg>Download PDF</button><a class="go" href="pdf.html#compress">Open Compress PDF<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></div>
+</div></section>
+
+<section class="show pass" data-demo="passport"><div class="in">
+  <div class="stand"><div class="print3d"><canvas id="pp-view" width="413" height="531" role="img" aria-label="The sample passport photo"></canvas></div></div>
+  <div class="tell"><h2>Passport size, printed eight to a sheet.</h2>
+    <p>Change the background, line up your face, and print at a photo shop. This one is 35×45 mm.</p>
+    <fieldset class="pick inks"><legend>Background</legend><label><input type="radio" name="pp-bg" value="keep" checked><span>As taken</span></label><label><input type="radio" name="pp-bg" value="#ffffff"><span>White</span></label><label><input type="radio" name="pp-bg" value="#d8e7f5"><span>Blue</span></label><label><input type="radio" name="pp-bg" value="#e2e2e4"><span>Grey</span></label></fieldset>
+    <fieldset class="pick "><legend>Show</legend><label><input type="radio" name="pp-as" value="one" checked><span>One photo</span></label><label><input type="radio" name="pp-as" value="sheet"><span>4×6 sheet</span></label></fieldset>
+    <p class="ok" id="pp-ok" role="status">&nbsp;</p>
+    <div class="acts"><a class="btn" href="passport-size-photo-maker.html"><svg class="i" aria-hidden="true"><use href="site/icons.svg#id-card"/></svg>Make yours</a><button class="btn line" type="button" id="pp-save" disabled><svg class="i" aria-hidden="true"><use href="site/icons.svg#download"/></svg>Download the sample</button></div></div>
+</div></section>
+
+<section class="show join3" data-demo="merge"><div class="in">
+  <div class="tell"><h2>Three papers in. One PDF out.</h2>
+    <p>Put them in the order your form wants, then join them.</p></div>
+  <ul class="desk3d" id="mg-list"><li data-file="certificate"><span class="sheet3d"><img src="site/samples/certificate.webp" alt="" width="300" height="424" loading="lazy"><i>1</i></span><b>Certificate</b><span class="turns"><button class="tap back" type="button" data-go="-1" aria-label="Move Certificate earlier"><svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></button><button class="tap" type="button" data-go="1" aria-label="Move Certificate later"><svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></button></span></li><li data-file="marksheet"><span class="sheet3d"><img src="site/samples/marksheet.webp" alt="" width="300" height="424" loading="lazy"><i>2</i></span><b>Marksheet</b><span class="turns"><button class="tap back" type="button" data-go="-1" aria-label="Move Marksheet earlier"><svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></button><button class="tap" type="button" data-go="1" aria-label="Move Marksheet later"><svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></button></span></li><li data-file="letter"><span class="sheet3d"><img src="site/samples/letter.webp" alt="" width="300" height="424" loading="lazy"><i>3</i></span><b>Letter</b><span class="turns"><button class="tap back" type="button" data-go="-1" aria-label="Move Letter earlier"><svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></button><button class="tap" type="button" data-go="1" aria-label="Move Letter later"><svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></button></span></li></ul>
+  <div class="joined" aria-label="The joined PDF"><div id="mg-pages"></div></div>
+  <div class="ends"><button class="btn" type="button" id="mg-run"><svg class="i" aria-hidden="true"><use href="site/icons.svg#files"/></svg>Merge into one PDF</button><button class="btn line" type="button" id="mg-save" hidden><svg class="i" aria-hidden="true"><use href="site/icons.svg#download"/></svg>Download PDF</button><a class="go" href="pdf.html#merge">Merge your own files<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></div>
+  <p class="ok" id="mg-ok" role="status">Use the arrows to change the order.</p>
+</div></section>
+
+<section class="show exam3" data-demo="exam"><div class="in">
+  <div class="tell"><h2>Check it before the form does.</h2>
+    <p>Pick an exam and see how a file measures up to the official notice. If something is off, correct it here.</p>
+    <div class="pair"><label class="field"><span>Exam</span><select id="ex-body"><option value="ibps">IBPS</option><option value="sbi">SBI</option><option value="ssc">SSC</option><option value="rrb">Railway</option><option value="upsc">UPSC</option><option value="neet">NEET</option></select></label><label class="field"><span>File</span><select id="ex-file-kind"><option value="photo">Photo</option><option value="signature">Signature</option></select></label></div>
+    <div class="acts"><button class="btn line" type="button" id="ex-pick"><svg class="i" aria-hidden="true"><use href="site/icons.svg#upload"/></svg>Check your file</button><input type="file" id="ex-file" accept="image/*" hidden></div>
+    <a class="go" id="ex-all" href="exams.html">Prepare every file for this exam<svg class="i" aria-hidden="true"><use href="site/icons.svg#arrow-right"/></svg></a></div>
+  <div class="slip"><header><img id="ex-pic" src="site/face.webp" alt="" width="280" height="368" loading="lazy"><div><b id="ex-name">Sample photo</b><p class="ok" id="ex-ok" role="status">&nbsp;</p></div></header>
+    <ul id="ex-lines"></ul>
+    <div class="acts"><button class="btn" type="button" id="ex-fix" hidden><svg class="i" aria-hidden="true"><use href="site/icons.svg#file-check"/></svg>Correct it</button><button class="btn" type="button" id="ex-save" hidden><svg class="i" aria-hidden="true"><use href="site/icons.svg#download"/></svg>Download</button></div>
+    <p class="byeye" id="ex-eye"></p><p class="fine" id="ex-source"></p><p class="fine">FormKit can’t promise a form will accept a file. The exam body decides.</p></div>
+</div></section>
+
+<section class="show own" id="privacy" data-demo="privacy"><div class="in">
+  <div class="tell"><h2>Turn off your internet. Then resize the photo again.</h2>
+    <p>The photo tool at the top of this page keeps working, because your browser does the work. There is no server here that could receive your file.</p>
+    <p class="fine">The free Android app shows Google ads, which use your phone’s advertising ID. They never get your files. <a href="privacy-policy">Read the privacy policy</a></p></div>
+  <div class="meter"><p id="pv-net" role="status">You’re online</p>
+    <dl><div><dt>Requests to other websites</dt><dd id="pv-other">0</dd></div><div><dt>Files loaded from this website</dt><dd id="pv-mine">–</dd></div></dl>
+    <p>Counted live by your own browser since you opened this page. You can check it in the browser’s network tools.</p></div>
+</div></section>
+
+<section class="band every"><div class="in"><h2>Every tool</h2><div class="cols"><div class="family photo"><h3><a href="photo.html">Photo tools</a></h3><ul class="links photo"><li><a href="photo.html#resize"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scaling"/></svg><b>Resize Photo</b><span>Set exact pixels and a KB limit together.</span></a></li><li><a href="photo.html#compress"><svg class="i" aria-hidden="true"><use href="site/icons.svg#minimize-2"/></svg><b>Compress Photo</b><span>Get under a KB limit and keep the best quality that fits.</span></a></li><li><a href="photo.html#passport"><svg class="i" aria-hidden="true"><use href="site/icons.svg#id-card"/></svg><b>Passport Size Photo</b><span>35×45 mm, 2×2 inch or 51×51 mm, with a guide for your head.</span></a></li><li><a href="photo.html#background"><svg class="i" aria-hidden="true"><use href="site/icons.svg#paint-bucket"/></svg><b>Change Photo Background</b><span>White, blue, grey or any colour.</span></a></li><li><a href="photo.html#sheet"><svg class="i" aria-hidden="true"><use href="site/icons.svg#layout-grid"/></svg><b>4×6 Print Sheet</b><span>Several copies on one sheet, at their true size.</span></a></li></ul></div><div class="family signature"><h3><a href="signature.html">Signature tools</a></h3><ul class="links signature"><li><a href="signature.html#photo"><svg class="i" aria-hidden="true"><use href="site/icons.svg#signature"/></svg><b>Signature Maker</b><span>Photograph your signature. Shadows and ruled lines come out.</span></a></li><li><a href="signature.html#remove"><svg class="i" aria-hidden="true"><use href="site/icons.svg#eraser"/></svg><b>Signature Background Remover</b><span>Keep only the ink, on a transparent background.</span></a></li><li><a href="signature.html#draw"><svg class="i" aria-hidden="true"><use href="site/icons.svg#pen-line"/></svg><b>Draw Signature</b><span>Sign with a finger, pen or mouse.</span></a></li></ul></div><div class="family pdf"><h3><a href="pdf.html">PDF tools</a></h3><ul class="links pdf"><li><a href="pdf.html#compress"><svg class="i" aria-hidden="true"><use href="site/icons.svg#minimize-2"/></svg><b>Compress PDF</b><span>Down to the KB limit your form sets.</span></a></li><li><a href="pdf.html#merge"><svg class="i" aria-hidden="true"><use href="site/icons.svg#files"/></svg><b>Merge PDF</b><span>Several files into one, in your order.</span></a></li><li><a href="pdf.html#split"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scissors"/></svg><b>Split PDF</b><span>Keep the pages you need.</span></a></li><li><a href="pdf.html#images"><svg class="i" aria-hidden="true"><use href="site/icons.svg#file-image"/></svg><b>Image to PDF</b><span>Photos become A4 pages.</span></a></li><li><a href="pdf.html#pictures"><svg class="i" aria-hidden="true"><use href="site/icons.svg#images"/></svg><b>PDF to Images</b><span>Every page as a JPG or PNG.</span></a></li><li><a href="pdf.html#scan"><svg class="i" aria-hidden="true"><use href="site/icons.svg#scan-line"/></svg><b>Scan Documents</b><span>Photograph a page. It comes out flat and white.</span></a></li></ul></div></div></div></section>
+
+<section class="band tint" id="app"><div class="in split app">
+  <div><img class="appicon" src="site/icon.png" alt="FormKit app icon" width="72" height="72" loading="lazy">
+    <h2>FormKit for Android</h2>
+    <p class="lead">The same photo, signature and PDF tools in your pocket. They work without internet.</p>
+    <a class="btn" href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="site/icons.svg#play"/></svg>Get it on Google Play</a>
+    <p class="fine">Version 1.1.0, for Android 7 and newer. It checks files against exam rules too. Free with ads. One payment removes them for good.</p></div>
+  <figure class="phones"><div><img src="site/phone-home.webp" alt="The app’s home screen" width="540" height="1200" loading="lazy"><img src="site/phone-tools.webp" alt="The app’s Tools screen, with all nine tools" width="540" height="1200" loading="lazy"><img src="site/phone-check.webp" alt="A photo that passes an exam check in the app" width="540" height="1200" loading="lazy"></div><figcaption>Home, Tools and an exam check in version 1.1.0.</figcaption></figure>
+</div></section>
+
+<section class="band" id="faq"><div class="in split faq"><h2>Questions</h2><div><details><summary>Are my files uploaded anywhere?</summary><p>No. The tools run in your browser, on your own device. This website has no server that could receive a file.</p></details><details><summary>Will the form definitely accept my file?</summary><p>Nobody can promise that. FormKit checks size, format and pixels, but the exam body can still refuse a photo for another reason.</p></details><details><summary>Why does a form ask for a smallest size?</summary><p>A very small file often looks blurry. FormKit reaches the smallest size with better quality or more pixels. It never adds blank data to make a file heavier.</p></details><details><summary>Which files can I use?</summary><p>JPG, PNG and WebP pictures, and PDF files. HEIC photos open only in browsers that support them.</p></details><details><summary>Does it cost anything?</summary><p>No. Every tool on this website is free, without an account or a watermark.</p></details></div></div></section>
+</main>
+<footer><div class="in">
+  <div class="foot">
+    <div><a class="brand" href="./"><span><svg class="mark" viewBox="32 25 44 58" aria-hidden="true"><path d="M40 29h20l12 12v34a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V33a4 4 0 0 1 4-4zM54 48v19M46 59l8 8 8-8"/></svg></span>FormKit</a><p>Photos, signatures and PDFs, ready for any form.</p></div>
+    <div><h2>Common jobs</h2><ul><li><a href="resize-photo-to-20kb.html">Resize a photo to 20 KB</a></li><li><a href="resize-photo-to-50kb.html">Resize a photo to 50 KB</a></li><li><a href="resize-photo-to-100kb.html">Resize a photo to 100 KB</a></li><li><a href="compress-pdf-to-200kb.html">Compress a PDF to 200 KB</a></li><li><a href="compress-pdf-to-500kb.html">Compress a PDF to 500 KB</a></li><li><a href="passport-size-photo-maker.html">Passport size photo maker</a></li><li><a href="signature-background-remover.html">Signature background remover</a></li></ul></div>
+    <div><h2>Exams</h2><ul><li><a href="ibps-photo-signature-checker.html">IBPS photo and signature checker</a></li><li><a href="sbi-document-checker.html">SBI application document checker</a></li><li><a href="ssc-signature.html">SSC signature preparation</a></li><li><a href="railway-signature.html">Railway signature preparation</a></li><li><a href="upsc-document-preparation.html">UPSC document preparation</a></li><li><a href="neet-document-checker.html">NEET document checker</a></li></ul></div>
+    <div><h2>Product</h2><ul><li><a href="photo.html">Photo tools</a></li><li><a href="signature.html">Signature tools</a></li><li><a href="pdf.html">PDF tools</a></li><li><a href="exams.html">Exam requirements</a></li></ul></div>
+    <div><h2>FormKit</h2><ul><li><a href="about.html">About Us</a></li><li><a href="mailto:karthikks1112@gmail.com">Contact</a></li><li><a href="mailto:karthikks1112@gmail.com?subject=FormKit%20website%3A%20a%20problem">Report a problem</a></li><li><a href="https://github.com/karthik-the-legend/play_store_app1" target="_blank" rel="noopener">Source code</a></li></ul></div>
+    <div><h2>Legal and app</h2><ul><li><a href="privacy-policy">Privacy Policy</a></li><li><a href="terms.html">Terms and Conditions</a></li><li><a href="https://play.google.com/store/apps/details?id=app.formkit" target="_blank" rel="noopener">Google Play Store</a></li></ul></div>
+  </div>
+  <p>FormKit is an independent utility platform and is not affiliated with any examination authority.</p>
+  <p>Rules change every year; always compare with your official notice.</p>
+</div></footer>
+</body>
+</html>

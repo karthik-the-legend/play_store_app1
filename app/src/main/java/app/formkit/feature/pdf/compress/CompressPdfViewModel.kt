@@ -1,5 +1,8 @@
 package app.formkit.feature.pdf.compress
 
+import app.formkit.navigation.ToolRoute
+import app.formkit.core.forms.FormDocuments
+import app.formkit.core.forms.ExamForm
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import app.formkit.core.imaging.OptionsError
@@ -56,6 +59,14 @@ data class CompressSession(
     /** The chosen limit in bytes, or null after recording in [errors] why the typed one can't be used. */
     fun maxBytes(errors: MutableSet<OptionsError> = mutableSetOf()): Long? =
         (preset.kilobytes ?: TargetInput.kilobytes(customKb, errors))?.let { it * TargetInput.BYTES_PER_KB }
+
+    companion object {
+        fun forForm(id: String?): CompressSession {
+            val limit = ExamForm.documentsById(id)?.maxKb ?: return CompressSession()
+            val preset = CompressPreset.entries.firstOrNull { it.kilobytes == limit }
+            return if (preset != null) CompressSession(preset = preset) else CompressSession(preset = CompressPreset.Custom, customKb = limit.toString())
+        }
+    }
 }
 
 /** "Statement_184KB.pdf" */
@@ -67,9 +78,16 @@ class CompressPdfViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     deps: PdfToolDeps,
     private val compressor: PdfCompressor,
-) : PdfToolViewModel<CompressSession>(savedStateHandle, CompressSession.serializer(), CompressSession(), deps) {
+) : PdfToolViewModel<CompressSession>(savedStateHandle, CompressSession.serializer(), CompressSession.forForm(savedStateHandle[ToolRoute.FORM_FILE]), deps) {
+
+    /** The certificates rule this file has to meet, when the user came from an exam. */
+    val documents: FormDocuments? = ExamForm.documentsById(savedStateHandle[ToolRoute.FORM_FILE])
 
     override val workspacePrefix = "compress"
+
+    init {
+        if (session.value.pdf == null) savedStateHandle.remove<String>(ToolRoute.SOURCE)?.let { pickPdf(Uri.parse(it)) }
+    }
 
     override fun pdfsIn(state: CompressSession): List<PickedPdf> = listOfNotNull(state.pdf)
 
@@ -128,7 +146,7 @@ class CompressPdfViewModel @Inject constructor(
         if (result.saved != null) return
         val name = compressedFileName(state.pdf?.displayName.orEmpty(), result.sizeBytes)
         runSave {
-            val exported = deps.exports.saveDocument(File(result.path), name, PDF_MIME, size = null, maxBytes = result.maxBytes)
+            val exported = deps.exports.saveDocument(File(result.path), name, PDF_MIME, size = null, maxBytes = result.maxBytes, formFile = documents?.id)
             updateSession { it.copy(result = it.result?.copy(saved = SavedFile(exported.uri.toString(), exported.displayName))) }
             send(PdfEvent.Saved(exported.displayName, count = 1, inDocuments = true))
         }

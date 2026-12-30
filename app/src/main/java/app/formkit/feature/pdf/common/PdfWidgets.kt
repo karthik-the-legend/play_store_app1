@@ -1,5 +1,11 @@
 package app.formkit.feature.pdf.common
 
+import androidx.compose.runtime.remember
+import java.io.File
+import app.formkit.core.ui.components.FormChecklistCard
+import app.formkit.core.forms.FileType
+import app.formkit.core.forms.FileFacts
+import app.formkit.core.ui.theme.tones
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,80 +58,45 @@ import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.ExportActionsBar
 import app.formkit.core.ui.components.ProOfferCard
 import app.formkit.core.ui.components.ResultShownEffect
+import app.formkit.core.ui.components.ResultSize
+import app.formkit.core.ui.components.UnderLimit
 import app.formkit.core.ui.formatSize
+import app.formkit.core.ui.components.PrimaryButton
+import app.formkit.core.ui.components.SecondaryButton
+import app.formkit.core.ui.components.ToolStartScreen
 import app.formkit.core.ui.theme.Spacing
+import app.formkit.core.ui.theme.popsIn
 
-/** The first screen of a PDF tool: what it does and the button that picks files. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The first screen of a PDF tool: what it does, and the button that picks files at the bottom. */
 @Composable
 fun PdfToolStartScreen(
     title: String,
     heading: String,
     body: String,
     pickLabel: String,
-    @DrawableRes icon: Int,
+    @DrawableRes art: Int,
     isLoading: Boolean,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onPick: () -> Unit,
+    secondaryLabel: String? = null,
+    onSecondary: () -> Unit = {},
     footer: @Composable ColumnScope.() -> Unit = {},
 ) {
-    Scaffold(
-        topBar = { BackTopBar(title, onBack) },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.medium, vertical = Spacing.small),
-            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-        ) {
-            Card(
-                shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
-                            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                                Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-                            }
-                        }
-                        Text(heading, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    }
-                    Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (isLoading) {
-                        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    } else {
-                        OutlinedButton(
-                            onClick = onPick,
-                            shape = MaterialTheme.shapes.small,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) { Text(pickLabel) }
-                    }
-                }
-            }
-            footer()
-        }
-    }
-}
-
-/** A notice in the secondary container colour, for things the user should know before starting. */
-@Composable
-fun NoticeCard(title: String, body: String, modifier: Modifier = Modifier) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(body, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
+    ToolStartScreen(
+        title = title,
+        art = art,
+        heading = heading,
+        body = body,
+        isLoading = isLoading,
+        snackbarHostState = snackbarHostState,
+        onBack = onBack,
+        actions = {
+            PrimaryButton(pickLabel, onPick, Modifier.fillMaxWidth())
+            if (secondaryLabel != null) SecondaryButton(secondaryLabel, onSecondary, Modifier.fillMaxWidth())
+        },
+        content = footer,
+    )
 }
 
 /** "3 pages · 1.2 MB" */
@@ -280,6 +251,12 @@ fun PdfResultLayout(
     onShare: () -> Unit,
     onDoAnother: () -> Unit,
     badge: String? = null,
+    /** The file's size before, when this tool made it smaller. The headline then counts down from it to the second number. */
+    shrunk: Pair<Long, Long>? = null,
+    /** The one PDF this made, to be checked. Null when it made several files or pictures. */
+    made: File? = null,
+    /** The exam certificates it was made for, by id. */
+    documents: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ResultShownEffect(resultKey)
@@ -293,6 +270,7 @@ fun PdfResultLayout(
                 onSave = onSave,
                 onShare = onShare,
                 onDoAnother = onDoAnother,
+                onEdit = onBack,
                 savedLabel = savedLabel,
             )
         },
@@ -306,22 +284,24 @@ fun PdfResultLayout(
         ) {
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.tones.success.wash,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.popsIn(0.92f).fillMaxWidth(),
             ) {
                 Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     if (badge != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                            Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.size(20.dp))
-                            Text(badge, style = MaterialTheme.typography.labelLarge)
-                        }
+                        UnderLimit(badge)
                     }
-                    Text(sizeHeadline, style = MaterialTheme.typography.displayMedium)
+                    if (shrunk != null) {
+                        ResultSize(from = shrunk.first, to = shrunk.second)
+                    } else {
+                        Text(sizeHeadline, style = MaterialTheme.typography.displayMedium)
+                    }
                     Text(details, style = MaterialTheme.typography.bodyMedium)
                 }
             }
             content()
+            if (made != null) FormChecklistCard(documents, remember(made) { FileFacts(made.length(), FileType.Pdf) }, made)
             ProOfferCard()
         }
     }

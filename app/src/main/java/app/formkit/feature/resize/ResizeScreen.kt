@@ -7,10 +7,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -24,13 +26,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -45,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,16 +53,21 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.formkit.R
+import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.OptionsError
 import app.formkit.core.imaging.OptionsValidation
 import app.formkit.core.imaging.OutputFormat
+import app.formkit.core.imaging.PixelSize
 import app.formkit.core.imaging.TargetProgress
 import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.BottomActionBar
+import app.formkit.core.ui.components.ChoiceChip
+import app.formkit.core.ui.components.FormPresetNote
 import app.formkit.core.ui.components.NumberField
 import app.formkit.core.ui.components.PrimaryButton
 import app.formkit.core.ui.components.ProgressDialog
 import app.formkit.core.ui.components.Section
+import app.formkit.core.ui.components.SegmentedChoice
 import app.formkit.core.ui.components.rememberStorageAwareSave
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.shareFile
@@ -78,6 +82,7 @@ fun ResizeRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -92,10 +97,10 @@ fun ResizeRoute(
         viewModel.events.collect { event ->
             when (event) {
                 is ResizeEvent.Saved ->
-                    snackbarHostState.showSnackbar(context.getString(R.string.export_saved, event.displayName))
+                    snackbarHostState.showSnackbar(resources.getString(R.string.export_saved, event.displayName))
                 is ResizeEvent.Share ->
-                    if (!context.shareFile(event.uri, event.mimeType, context.getString(R.string.resize_share_chooser))) {
-                        snackbarHostState.showSnackbar(context.getString(R.string.error_no_share_app))
+                    if (!context.shareFile(event.uri, event.mimeType, resources.getString(R.string.resize_share_chooser))) {
+                        snackbarHostState.showSnackbar(resources.getString(R.string.error_no_share_app))
                     }
             }
         }
@@ -108,6 +113,7 @@ fun ResizeRoute(
         ResizeResultScreen(
             source = source,
             result = result,
+            formFile = viewModel.formFile,
             isSaving = state.isSaving,
             snackbarHostState = snackbarHostState,
             onBack = viewModel::backToEditing,
@@ -121,6 +127,7 @@ fun ResizeRoute(
     } else {
         ResizeEditorScreen(
             state = state,
+            formFile = viewModel.formFile,
             snackbarHostState = snackbarHostState,
             onBack = onBack,
             onPickImage = pickImage,
@@ -137,8 +144,9 @@ fun ResizeRoute(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ResizeEditorScreen(
+internal fun ResizeEditorScreen(
     state: ResizeUiState,
+    formFile: FormFile?,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onPickImage: () -> Unit,
@@ -181,7 +189,10 @@ private fun ResizeEditorScreen(
                 .padding(horizontal = Spacing.medium, vertical = Spacing.small),
             verticalArrangement = Arrangement.spacedBy(Spacing.large),
         ) {
-            SourceCard(source, state.isImporting, onPickImage)
+            FormPresetNote(formFile)
+            SourceCard(source, state.isImporting, onPickImage, target?.exactSize, options) { x, y ->
+                onOptionsChange { it.copy(cropX = x, cropY = y) }
+            }
             TargetSizeSection(options, errors, onOptionsChange)
             DimensionsSection(options, errors, onOptionsChange)
             FormatSection(options, onOptionsChange)
@@ -191,7 +202,14 @@ private fun ResizeEditorScreen(
 }
 
 @Composable
-private fun SourceCard(source: SourceImage?, isImporting: Boolean, onPickImage: () -> Unit) {
+private fun SourceCard(
+    source: SourceImage?,
+    isImporting: Boolean,
+    onPickImage: () -> Unit,
+    exactSize: PixelSize?,
+    options: ResizeOptions,
+    onCropMove: (Float, Float) -> Unit,
+) {
     Card(
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -241,15 +259,37 @@ private fun SourceCard(source: SourceImage?, isImporting: Boolean, onPickImage: 
             }
 
             else -> Column {
-                AsyncImage(
-                    model = File(source.path),
-                    contentDescription = stringResource(R.string.cd_original_photo),
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
+                Box(
+                    Modifier
                         .fillMaxWidth()
-                        .height(220.dp)
+                        .height(260.dp)
                         .background(MaterialTheme.colorScheme.surfaceContainer),
-                )
+                ) {
+                    AsyncImage(
+                        model = File(source.path),
+                        contentDescription = stringResource(R.string.cd_original_photo),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    if (exactSize != null) {
+                        CropFrame(
+                            photo = source.size,
+                            target = exactSize,
+                            x = options.cropX,
+                            y = options.cropY,
+                            onMove = onCropMove,
+                            contentDescription = stringResource(R.string.cd_crop_position),
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+                if (exactSize != null && CropGeometry.needsCrop(source.size, exactSize)) {
+                    Text(
+                        text = stringResource(R.string.resize_crop_note),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(start = Spacing.medium, end = Spacing.medium, top = Spacing.small),
+                    )
+                }
                 Row(
                     modifier = Modifier.padding(start = Spacing.medium, end = Spacing.small, top = Spacing.small, bottom = Spacing.small),
                     verticalAlignment = Alignment.CenterVertically,
@@ -284,7 +324,7 @@ private fun TargetSizeSection(
     Section(stringResource(R.string.resize_section_size), stringResource(R.string.resize_section_size_hint)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
             SizePreset.entries.forEach { preset ->
-                FilterChip(
+                ChoiceChip(
                     selected = options.sizePreset == preset,
                     onClick = { onOptionsChange { it.copy(sizePreset = preset) } },
                     label = {
@@ -343,7 +383,7 @@ private fun DimensionsSection(
     Section(stringResource(R.string.resize_section_dimensions), stringResource(R.string.resize_section_dimensions_hint)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
             DimensionPreset.entries.forEach { preset ->
-                FilterChip(
+                ChoiceChip(
                     selected = options.dimensionPreset == preset,
                     onClick = { onOptionsChange { it.copy(dimensionPreset = preset) } },
                     label = { Text(dimensionLabel(preset)) },
@@ -382,13 +422,6 @@ private fun DimensionsSection(
                 color = if (dimensionsError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (options.hasExactSize) {
-            Text(
-                text = stringResource(R.string.resize_crop_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 
@@ -406,24 +439,19 @@ private fun FormatSection(
     onOptionsChange: ((ResizeOptions) -> ResizeOptions) -> Unit,
 ) {
     Section(stringResource(R.string.resize_section_format)) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            OutputFormat.entries.forEachIndexed { index, format ->
-                SegmentedButton(
-                    selected = options.format == format,
-                    onClick = { onOptionsChange { it.copy(format = format) } },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = OutputFormat.entries.size),
-                ) {
-                    Text(
-                        stringResource(
-                            when (format) {
-                                OutputFormat.Jpeg -> R.string.format_jpeg
-                                OutputFormat.Png -> R.string.format_png
-                            },
-                        ),
-                    )
-                }
-            }
-        }
+        SegmentedChoice(
+            options = OutputFormat.entries,
+            selected = options.format,
+            onSelect = { format -> onOptionsChange { it.copy(format = format) } },
+            label = { format ->
+                stringResource(
+                    when (format) {
+                        OutputFormat.Jpeg -> R.string.format_jpeg
+                        OutputFormat.Png -> R.string.format_png
+                    },
+                )
+            },
+        )
         Text(
             text = stringResource(
                 when (options.format) {
@@ -477,7 +505,7 @@ private fun ProcessingDialog(progress: TargetProgress?, onCancel: () -> Unit) {
             stringResource(R.string.resize_processing_trying, progress.size.toString(), progress.quality)
         else -> stringResource(R.string.resize_processing_trying_png, progress.size.toString())
     }
-    ProgressDialog(stringResource(R.string.resize_processing_title), detail, onCancel)
+    ProgressDialog(stringResource(R.string.resize_processing_title), detail, onCancel, art = R.drawable.art_filesize)
 }
 
 private class ProblemText(

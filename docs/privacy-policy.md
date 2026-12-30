@@ -1,6 +1,6 @@
 # FormKit privacy policy
 
-**Last updated: 17 September 2026**
+**Last updated: 30 December 2026**
 
 FormKit resizes photos, makes passport photos, cleans up signatures, scans documents and works with
 PDFs. Everything it does happens on your phone.
@@ -16,16 +16,19 @@ PDFs. Everything it does happens on your phone.
 
 ## What stays on your phone
 
-Files you open, everything FormKit makes from them, and its settings — your theme, the last options
-you used, your list of recent exports and whether you own FormKit Pro. None of it is uploaded.
-Working copies live in the app's cache while a tool is open and are cleared afterwards. Clearing or
-uninstalling the app removes them.
+Files you open, everything FormKit makes from them, and its settings: your theme, whether pictures of
+saved files show, your list of recent files, the exam notice you chose, the checks you ticked and
+whether you own FormKit Pro. None of it is uploaded. Working copies live in the app's cache while a
+tool is open and are cleared afterwards; anything left behind goes after a day.
+
+Files you save go to Pictures/FormKit and Documents/FormKit, where your other apps can see them. They
+stay there until you delete them, even if you remove FormKit.
 
 ## Permissions
 
 - **Camera** — only when you tap Scan or take a photo inside a tool. Photos taken this way are saved
   to the app's own working folder. FormKit never opens the camera on its own.
-- **Photos** — FormKit uses Android's photo picker, so it sees only the pictures you pick, and it has
+- **Photos** — FormKit uses Android's photo and file pickers, so it sees only what you pick, and it has
   no access to the rest of your gallery.
 - **Storage on Android 9 and older** — only to save a finished file into Pictures or Documents when
   you tap Save.
@@ -59,8 +62,14 @@ process children's data.
 ## Your rights
 
 Because FormKit holds nothing about you on any server, there is no account data to export or delete.
-Removing the app removes everything it stored on your phone. For ad-related data, use the phone's
-advertising ID controls above and Google's own tools.
+Removing the app removes its settings and working copies. Files you saved stay until you delete them.
+For ad-related data, use the phone's advertising ID controls above and Google's own tools.
+
+## The FormKit website
+
+The tools on FormKit's website work inside your browser. Files you open there are never uploaded, and
+the site has no ads, trackers or cookies and stores nothing in your browser. The company that hosts
+the pages sees the ordinary details of any visit, such as an IP address.
 
 ## Changes
 

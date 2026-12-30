@@ -1,5 +1,6 @@
 package app.formkit.feature.signature
 
+import app.formkit.core.forms.allowing
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -8,11 +9,15 @@ import androidx.lifecycle.viewModelScope
 import app.formkit.core.di.ApplicationScope
 import app.formkit.core.di.IoDispatcher
 import app.formkit.core.export.ImageExports
+import app.formkit.core.forms.ExamForm
+import app.formkit.core.forms.FormFile
+import app.formkit.core.forms.saveName
 import app.formkit.core.imaging.OptionsValidation
 import app.formkit.core.imaging.PixelSize
 import app.formkit.core.storage.FileExporter
 import app.formkit.core.storage.SourceImporter
 import app.formkit.core.storage.Workspaces
+import app.formkit.navigation.ToolRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -38,6 +43,7 @@ import javax.inject.Inject
 
 sealed interface SignatureProblem {
     data class TooLarge(val smallestBytes: Long, val size: PixelSize, val maxBytes: Long) : SignatureProblem
+    data class TooSmall(val largestBytes: Long, val size: PixelSize, val minBytes: Long) : SignatureProblem
     data object NoInk : SignatureProblem
     data object UnreadableImage : SignatureProblem
     data object OutOfMemory : SignatureProblem
@@ -75,6 +81,9 @@ class SignatureViewModel @Inject constructor(
     @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
 
+    /** The form this file is for, when the user came from one. */
+    val formFile: FormFile? = ExamForm.fileById(savedStateHandle[ToolRoute.FORM_FILE])
+
     private val session = MutableStateFlow(restoreSession())
     private val activity = MutableStateFlow(Activity())
     private val _events = Channel<SignatureEvent>(Channel.BUFFERED)
@@ -105,6 +114,7 @@ class SignatureViewModel @Inject constructor(
     init {
         val restored = session.value
         val source = restored.source
+        if (source == null && restored.mode == null) savedStateHandle.remove<String>(ToolRoute.SOURCE)?.let { onPhotoPicked(Uri.parse(it)) }
         if (restored.mode == SignatureMode.Photo && source != null) {
             loadPhoto(File(source.path), autoCrop = restored.crop == null)
         }
@@ -196,8 +206,12 @@ class SignatureViewModel @Inject constructor(
         updateSession { it.copy(drawing = it.drawing.undo()) }
     }
 
+    fun redoStroke() {
+        updateSession { it.copy(drawing = it.drawing.redo()) }
+    }
+
     fun clearDrawing() {
-        updateSession { it.copy(drawing = Drawing()) }
+        updateSession { it.copy(drawing = it.drawing.clear()) }
     }
 
     fun setStrokeWidth(width: StrokeWidth) {
@@ -210,7 +224,7 @@ class SignatureViewModel @Inject constructor(
 
     fun createFile() {
         val current = session.value
-        val target = (current.options.validate() as? OptionsValidation.Valid)?.target ?: return
+        val target = (current.options.validate() as? OptionsValidation.Valid)?.target?.allowing(formFile) ?: return
         if (createJob?.isActive == true) return
         val work = photoWork
         when (current.mode) {
@@ -242,11 +256,14 @@ class SignatureViewModel @Inject constructor(
                                 height = outcome.size.height,
                                 format = target.format,
                                 maxBytes = if (current.options.hasSizeLimit) target.maxBytes else null,
+                                enlarged = outcome.enlarged,
                             ),
                         )
                     }
                     is SignatureOutcome.TooLarge ->
                         showProblem(SignatureProblem.TooLarge(outcome.smallestBytes, outcome.size, target.maxBytes))
+                    is SignatureOutcome.TooSmall ->
+                        showProblem(SignatureProblem.TooSmall(outcome.largestBytes, outcome.size, target.minBytes ?: 0))
                     SignatureOutcome.NoInk -> showProblem(SignatureProblem.NoInk)
                 }
             } catch (e: CancellationException) {
@@ -277,10 +294,11 @@ class SignatureViewModel @Inject constructor(
             try {
                 val exported = exports.save(
                     file = File(result.path),
-                    displayName = signatureFileName(result.sizeBytes, result.format),
+                    displayName = formFile.saveName(result.format) ?: signatureFileName(result.sizeBytes, result.format),
                     format = result.format,
                     maxBytes = result.maxBytes,
                     size = result.size,
+                    formFile = formFile?.id,
                 )
                 updateSession { s ->
                     s.copy(result = s.result?.copy(savedUri = exported.uri.toString(), savedName = exported.displayName))
@@ -301,7 +319,7 @@ class SignatureViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val uri = result.savedUri?.let(Uri::parse)
-                    ?: exports.shareableCopy(File(result.path), signatureFileName(result.sizeBytes, result.format))
+                    ?: exports.shareableCopy(File(result.path), formFile.saveName(result.format) ?: signatureFileName(result.sizeBytes, result.format))
                 _events.send(SignatureEvent.Share(uri, result.format.mimeType))
             } catch (e: CancellationException) {
                 throw e
@@ -395,7 +413,7 @@ class SignatureViewModel @Inject constructor(
     private fun restoreSession(): SignatureSession =
         savedStateHandle.get<String>(KEY_SESSION)
             ?.let { runCatching { sessionJson.decodeFromString(SignatureSession.serializer(), it) }.getOrNull() }
-            ?: SignatureSession()
+            ?: SignatureSession(options = formFile?.let(SignatureOptions::forForm) ?: SignatureOptions())
 
     private data class Activity(
         val preview: Bitmap? = null,

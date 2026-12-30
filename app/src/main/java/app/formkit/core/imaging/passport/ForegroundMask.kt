@@ -1,5 +1,6 @@
 package app.formkit.core.imaging.passport
 
+import app.formkit.core.imaging.PixelSize
 import kotlinx.serialization.Serializable
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -16,6 +17,14 @@ class ForegroundMask(val width: Int, val height: Int, val alpha: ByteArray) {
     fun at(x: Int, y: Int): Int = alpha[y * width + x].toInt() and 0xFF
 
     fun copy() = ForegroundMask(width, height, alpha.copyOf())
+
+    /** The part from ([left], [top]) to ([right], [bottom]), exclusive, smoothly resized to [size]. */
+    fun stretched(left: Int, top: Int, right: Int, bottom: Int, size: PixelSize): ForegroundMask {
+        val partWidth = right - left
+        val part = FloatArray(partWidth * (bottom - top)) { at(left + it % partWidth, top + it / partWidth).toFloat() }
+        val large = Grid.upsample(part, partWidth, bottom - top, size.width, size.height)
+        return ForegroundMask(size.width, size.height, ByteArray(large.size) { (large[it] + 0.5f).toInt().toByte() })
+    }
 
     /** The share of pixels that are mostly person, from 0 to 1. */
     fun coverage(): Float = alpha.count { (it.toInt() and 0xFF) >= 128 }.toFloat() / alpha.size
@@ -126,12 +135,18 @@ object MaskBrush {
 
 /** Touch-ups as a list, so undo is dropping the last one and replaying the rest on the model's mask. */
 @Serializable
-data class MaskEdits(val strokes: List<BrushStroke> = emptyList()) {
+data class MaskEdits(val strokes: List<BrushStroke> = emptyList(), val undone: List<BrushStroke> = emptyList()) {
     val canUndo: Boolean get() = strokes.isNotEmpty()
+    val canRedo: Boolean get() = undone.isNotEmpty()
 
-    operator fun plus(stroke: BrushStroke) = copy(strokes = strokes + stroke)
+    operator fun plus(stroke: BrushStroke) = MaskEdits(strokes + stroke)
 
-    fun undo() = copy(strokes = strokes.dropLast(1))
+    fun undo() = if (canUndo) MaskEdits(strokes.dropLast(1), undone + strokes.last()) else this
+
+    fun redo() = if (canRedo) MaskEdits(strokes + undone.last(), undone.dropLast(1)) else this
+
+    /** Everything taken back at once; redo brings it back stroke by stroke. */
+    fun undoAll() = MaskEdits(undone = undone + strokes.reversed())
 
     fun applyTo(base: ForegroundMask): ForegroundMask = base.copy().also { mask -> strokes.forEach { MaskBrush.apply(mask, it) } }
 }

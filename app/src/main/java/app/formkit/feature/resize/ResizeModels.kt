@@ -1,11 +1,13 @@
 package app.formkit.feature.resize
 
+import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.OptionsError
 import app.formkit.core.imaging.OptionsValidation
 import app.formkit.core.imaging.OutputFormat
 import app.formkit.core.imaging.PixelSize
 import app.formkit.core.imaging.SizeTarget
 import app.formkit.core.imaging.TargetInput
+import app.formkit.core.storage.takeWhole
 import kotlinx.serialization.Serializable
 
 enum class SizePreset(val kilobytes: Int?) {
@@ -36,6 +38,9 @@ data class ResizeOptions(
     val customHeight: String = "",
     val format: OutputFormat = OutputFormat.Jpeg,
     val allowDownscale: Boolean = true,
+    /** Which part of the photo survives a crop, 0 to 1 across the spare width or height. */
+    val cropX: Float = 0.5f,
+    val cropY: Float = 0.5f,
 ) {
     val hasExactSize: Boolean get() = dimensionPreset != DimensionPreset.Original
 
@@ -44,16 +49,7 @@ data class ResizeOptions(
 
         val maxKb = if (sizePreset == SizePreset.Custom) TargetInput.kilobytes(customKb, errors) else sizePreset.kilobytes
 
-        val minimumKb: Int? = if (showMinimum && minKb.isNotEmpty()) {
-            val typed = minKb.toIntOrNull()
-            when {
-                typed == null || typed < 1 -> errors += OptionsError.MinimumTooSmall
-                maxKb != null && typed >= maxKb -> errors += OptionsError.MinimumAboveMaximum
-            }
-            typed
-        } else {
-            null
-        }
+        val minimumKb = if (showMinimum) TargetInput.minimumKilobytes(minKb, maxKb, errors) else null
 
         val exactSize = if (dimensionPreset == DimensionPreset.Custom) {
             TargetInput.dimensions(customWidth, customHeight, errors)
@@ -65,7 +61,7 @@ data class ResizeOptions(
         return OptionsValidation.Valid(
             SizeTarget(
                 maxBytes = maxKb * BYTES_PER_KB,
-                minBytes = minimumKb?.let { it * BYTES_PER_KB },
+                minBytes = minimumKb?.let { TargetInput.minimumBytes(it, maxKb * BYTES_PER_KB) },
                 format = format,
                 exactSize = exactSize,
                 // Exact dimensions win: a form asking for 200×230 must get exactly that.
@@ -77,6 +73,31 @@ data class ResizeOptions(
     }
 
     companion object {
+        /** The settings a form asks for, everything still editable. */
+        /** Settings for a limit typed into Home's search, or the usual ones. */
+        fun upTo(kilobytes: Int?): ResizeOptions {
+            if (kilobytes == null) return ResizeOptions()
+            val preset = SizePreset.entries.firstOrNull { it.kilobytes == kilobytes }
+            return if (preset != null) ResizeOptions(sizePreset = preset) else ResizeOptions(sizePreset = SizePreset.Custom, customKb = kilobytes.toString())
+        }
+
+        fun forForm(file: FormFile): ResizeOptions {
+            val preset = SizePreset.entries.firstOrNull { it.kilobytes == file.maxKb } ?: SizePreset.Custom
+            val dimensions = when (file.size) {
+                null -> DimensionPreset.Original
+                else -> DimensionPreset.entries.firstOrNull { it.size == file.size } ?: DimensionPreset.Custom
+            }
+            return ResizeOptions(
+                sizePreset = preset,
+                customKb = if (preset == SizePreset.Custom) file.maxKb.toString() else "",
+                showMinimum = true,
+                minKb = file.minKb.toString(),
+                dimensionPreset = dimensions,
+                customWidth = if (dimensions == DimensionPreset.Custom) file.size?.width.toString() else "",
+                customHeight = if (dimensions == DimensionPreset.Custom) file.size?.height.toString() else "",
+            )
+        }
+
         const val BYTES_PER_KB = TargetInput.BYTES_PER_KB
         const val MIN_KB = TargetInput.MIN_KB
         const val MAX_KB = TargetInput.MAX_KB
@@ -106,6 +127,7 @@ data class ResizeResult(
     val format: OutputFormat,
     val maxBytes: Long,
     val cropped: Boolean,
+    val enlarged: Boolean = false,
     val savedUri: String? = null,
     val savedName: String? = null,
 ) {
@@ -127,9 +149,10 @@ data class ResizeSession(
  */
 fun exportFileName(sourceName: String, sizeBytes: Long, format: OutputFormat): String {
     val base = sourceName.substringBeforeLast('.')
-        .replace(Regex("[^\\p{L}\\p{N}_-]+"), "_")
+        // \p{M} too: Hindi and other Indian scripts write their vowels as marks, and a name without them is wrong.
+        .replace(Regex("[^\\p{L}\\p{M}\\p{N}_-]+"), "_")
         .trim('_')
-        .take(40)
+        .takeWhole(40)
         .takeUnless { it.isEmpty() || it.all(Char::isDigit) }
         ?: "FormKit"
     val size = if (sizeBytes < ResizeOptions.BYTES_PER_KB) "${sizeBytes}B" else "${sizeBytes / ResizeOptions.BYTES_PER_KB}KB"

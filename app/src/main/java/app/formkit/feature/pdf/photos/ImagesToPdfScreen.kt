@@ -49,6 +49,7 @@ import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.BottomActionBar
 import app.formkit.core.ui.components.PrimaryButton
 import app.formkit.core.ui.components.Section
+import app.formkit.core.ui.components.SegmentedChoice
 import app.formkit.core.ui.components.rememberStorageAwareSave
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
@@ -60,7 +61,6 @@ import app.formkit.feature.pdf.common.PdfToolEffects
 import app.formkit.feature.pdf.common.PdfToolStartScreen
 import app.formkit.feature.pdf.common.PickedImage
 import app.formkit.feature.pdf.common.ReorderableColumn
-import app.formkit.feature.pdf.common.SegmentedChoice
 import app.formkit.feature.pdf.common.ToolActivity
 import coil3.compose.AsyncImage
 import java.io.File
@@ -87,7 +87,7 @@ fun ImagesToPdfRoute(
             heading = stringResource(R.string.images_pdf_heading),
             body = stringResource(R.string.images_pdf_body),
             pickLabel = stringResource(R.string.images_pdf_pick),
-            icon = R.drawable.ic_tool_images_to_pdf,
+            art = R.drawable.art_topdf,
             isLoading = activity.isImporting,
             snackbarHostState = snackbarHostState,
             onBack = onBack,
@@ -97,6 +97,7 @@ fun ImagesToPdfRoute(
             BackHandler(onBack = viewModel::backToList)
             ImagesPdfResultScreen(
                 result = result,
+                documents = viewModel.documentsId,
                 paper = state.paper,
                 isSaving = activity.isSaving,
                 snackbarHostState = snackbarHostState,
@@ -132,6 +133,7 @@ fun ImagesToPdfRoute(
         onDismissPassword = viewModel::dismissPassword,
         onCancelWork = viewModel::cancelWork,
         onDismissProblem = viewModel::dismissProblem,
+        art = R.drawable.art_topdf,
     )
 }
 
@@ -328,6 +330,7 @@ private fun ImageCard(
 @Composable
 private fun ImagesPdfResultScreen(
     result: ImagesPdfResult,
+    documents: String?,
     paper: PaperSize,
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
@@ -345,6 +348,8 @@ private fun ImagesPdfResultScreen(
     )
     PdfResultLayout(
         resultKey = result.path,
+        made = File(result.path),
+        documents = documents,
         title = stringResource(R.string.images_pdf_result_title),
         sizeHeadline = formatSize(result.sizeBytes),
         details = stringResource(R.string.pdf_file_details, pluralStringResource(R.plurals.pdf_page_count, result.pageCount, result.pageCount), paperLabel),

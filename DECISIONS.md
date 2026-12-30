@@ -43,13 +43,15 @@ MediaPipe, AdMob, UMP, Play Billing.
 
 ## Design system
 
+*Colours, type and illustrations changed on 2026-12-28, see "Complete redesign". The reasons below still hold.*
+
 - **Fixed brand palette, no dynamic colour.** Accent is deep indigo `#3F3CBB` (8:1 contrast on
   white). Everything else is near-neutral grey. Light and dark palettes live in
   `core/ui/theme/Color.kt`; `res/values*/colors.xml` mirrors the window colour so launch has no
   colour jump.
 - **Four text styles:** Display 28sp, Title 18sp, Body 16sp, Label 14sp. All 15 Material slots
   map onto these four, so Material components that choose their own slot stay on-scale.
-- **System font, no bundled fonts.** Saves size and already covers Devanagari and Kannada.
+- **Anek** for Latin text since 2026-12-25 (see "Exam forms and the second design pass"); other scripts use the system font.
 - **Shapes:** cards 16dp, buttons 12dp (buttons set explicitly; Material's default is a pill).
 - **Spacing:** everything comes from `Spacing` (8/16/24/32/48dp).
 - **Icons:** our own stroke icons as vector drawables, plus three standard Material glyphs
@@ -97,11 +99,12 @@ MediaPipe, AdMob, UMP, Play Billing.
   decent quality beats a full-size photo at quality 5. That matters when it's your face on an
   admit card.
 - **Exact dimensions center-crop** to the target shape before scaling, instead of stretching.
-  The result screen says so. A manual crop could come later.
+  The result screen says so. *Since 2026-12-25 the crop can be dragged; the centre is only where it starts.*
 - **JPEG from a transparent image** is flattened onto white first. Otherwise transparent areas
   turn black.
 - **Minimum size:** if the best result under the maximum is still below the minimum, the user
   is told the largest achievable size. We don't pad files with junk bytes to fake a size.
+  *Reversed for JPEG on 2026-12-25, and restored on 2026-12-28: no padding. See "Complete redesign".*
 - **Decoding** uses `BitmapFactory` with `inSampleSize` (long edge ≤ 4096) plus `ExifInterface`
   for rotation on every API level. One code path; HEIC works from Android 9, the version where
   the platform decoder added it.
@@ -857,6 +860,165 @@ emulator with `PdfClarityCheck` (SSIM against the original page at 150 DPI, old 
 Every JVM on this PC now fails with "Unable to establish loopback connection" (Java's AF_UNIX
 socket in %TEMP% is refused). Builds set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=D:	mp\jdk`.
 
+## Design pass (2026-12-01)
+
+The owner asked for a top-tier design pass. Audit of every screen, light and dark, found that the
+system (one indigo accent, an 8dp grid, few type sizes) was sound, but:
+
+- On every tool's first screen the action was a small outlined button inside a card, while the tip
+  below it was a lavender block: the advice outshouted the action. Lavender also meant three things:
+  tips, the Pro offer and selected chips.
+- Actions sat in different places: Resize in a bottom bar, the other tools mid-screen in a card.
+- Scan's main path for most people (photos already taken) was a small text link.
+- Four type sizes made everything the same weight; button labels at 14sp looked thin.
+
+Changes, all in shared pieces so every screen follows them:
+- **`ToolStartScreen`** (core/ui/components/ToolStart.kt): the tool's icon, a headline and how it
+  works at the top; tips under it; actions pinned to the bottom bar, one filled `PrimaryButton`
+  (the path most people take: choose a photo, or the camera for Scan) and the others as
+  `SecondaryButton`s. All nine tools use it; text stops growing at 600dp on tablets.
+- **`NoticeCard`** moved to core and became a quiet hairline box on the page colour. Lavender is now
+  only for selection and Pro.
+- **Type scale**: Display 30, Headline 22, Title 18/16, Body 16/15/13, Button 15 semibold, Label 13/12.
+  Headings slightly tightened. Spacing gains a 4dp half-step for title/body pairs.
+- Home: the privacy badge and card descriptions use the caption and small body styles.
+
+No behaviour changed; 192 unit tests and the 37 on-device tests (pipelines and navigation) pass.
+
+## Exam forms and the second design pass (2026-12-25)
+
+The owner asked for the best UI and for fixes to what users actually struggle with. Reading exam
+notices, upload guides and competitors' reviews gave this list, and what changed for each:
+
+| Problem | Change |
+|---|---|
+| People don't know their form's numbers, and guides disagree | **Exam forms** on Home: pick IBPS, SBI, SSC, Railway, UPSC or NEET and every tool starts with that form's limits |
+| Files below the *minimum* are refused. A 140×60 signature is about 4 KB at full quality; banks want 10 KB and Railway 30 KB | **Padding** (`JpegPadding`): blank comment blocks bring the file up to the minimum; the pixels don't change, and the result says so. *Removed on 2026-12-28, see "Complete redesign"* |
+| "Minimum 10 KB" was 10,000 bytes, which a site dividing by 1024 calls 9.8 KB and refuses | Minimums count 1024 bytes per KB, maximums still 1000, so a file passes either way |
+| Exact sizes cropped from the centre, cutting off heads | The crop shows on the photo and can be dragged |
+| Nobody can tell why a site refused a file | **Check a file** and a checklist on results: size, pixels, and real format (a PNG renamed .jpg is caught) |
+| Blur is only noticed after uploading | Results open full screen and zoom to 16× |
+| Some forms want name and date printed on the photo | Optional strip in Passport photo. The head guides and the photo move up to make room, so it never covers the chin |
+
+Decisions:
+- **Where the rules came from.** Every rule was read in the official notice on 2026-12-25; the links are in
+  `docs/site/rules.json`. That replaced the numbers taken from exam guides: UPSC gives no pixel size for the photo,
+  NEET also takes a live photo and wants finger prints, and SSC and Railway give the signature's shape. Where a
+  notice disagrees with itself (NEET prints: 10-200 KB in one place, 50-300 KB in another) the overlap is used.
+  **Re-check all of these before each release.**
+- **The website keeps its own copy of the rules** in `docs/site/rules.json`. `SiteRulesTest` fails when it and
+  `ExamForms.kt` disagree.
+- **The website is written by `node docs/_src/build.mjs`**: every page, the privacy policy's frame and the icon
+  file. Edit that script, not the HTML. It is plain HTML and ES modules with no framework, because GitHub Pages
+  serves it as it is and the homepage's own code stays near 25 KB.
+- **The website's tools run in the browser.** pdf-lib, PDF.js and MediaPipe are copied into `docs/site/vendor`, with
+  their licences, and load only when a tool needs them. MediaPipe's usage logging to Google is removed from our copy;
+  redo that when updating it (the note is at the top of `cutout/vision.js`).
+- **"Draw Signature", not "Digital Signature"**: in India a digital signature is a certificate, which this isn't.
+- **English only.** The owner dropped the Hindi version of the website on 2026-12-28, and the app keeps only
+  English strings from its libraries too. The exam check's words are in `en.json`, the rules only in `rules.json`.
+- **The website stores nothing.** A content security policy blocks
+  every connection to another site.
+- **SSC and Railway take the photo live**, so FormKit offers no photo file for them and says why.
+- **UPSC's three signatures** must be signed three times. FormKit doesn't copy one signature three
+  times, because that isn't what the rule asks for.
+- **No logos of exam bodies**, and the screen says FormKit isn't connected to them.
+- **Telephoto 0.19.0** (Apache 2.0) for the zoom viewer. **Anek** (SIL OFL) replaces the system font:
+  four Latin weights, 58 KB each. **Robolectric + Roborazzi** (test only) draw the screens to
+  `app/build/screens` with no emulator. The test process gets `user.home` inside the Gradle home,
+  because Robolectric can't load its files from a user folder with a space in its name.
+- **Light mode:** white cards on a tinted page, instead of grey cards on a near-white one.
+
+## Movement: "Spring cards" (2026-12-27)
+
+The owner picked this from four samples. Same colours and layout, new movement, in the app and on the website.
+
+- **Two springs** (`core/ui/theme/Motion.kt`; `--sp` and `--out` in `site.css`): one that overshoots, for
+  small things answering a touch, and one that settles, for anything the size of a card or bigger.
+- **Cards grow into their screen** and shrink back. App: `sharedBounds` between Home and the tool or form.
+  Website: cross-document view transitions; browsers without them just open the page.
+- **The website's transition opt-in is inline in each page's head.** From `site.css`, Chrome skipped about
+  9 of 10 transitions ("ViewTransition opt-in disabled"). Inline, 12 of 12 ran.
+- **`SegmentedChoice` replaces Material's segmented buttons** so the thumb can slide. It keeps the
+  radio-button role and 48 dp targets. Longer lists stay as wrapping chips.
+- **The progress dialog opens at the bottom, where the button was**, instead of mid-screen.
+- **The finished size counts down from the original**, only where the original size is known (Resize,
+  Compress PDF). Screen readers get the final size straight away, and it doesn't replay after a rotation.
+- **Off when the person turns animations off** (Android's setting, `prefers-reduced-motion`).
+- Ideas only from Dribbble and React Bits: React Bits' licence doesn't allow redistributing its components.
+
+## Complete redesign (2026-12-28)
+
+App and website now share one look. No tool was removed, and the package name, saved data and store settings are unchanged.
+
+- **No padding, ever.** `JpegPadding` is gone from the app and the website. When a small signature can't
+  reach a form's minimum at full quality, the picture is made with more real pixels, up to what the photo
+  holds, but only when the form merely *prefers* a pixel size. When the size is required and the minimum
+  can't be reached, the tool says so and gives the largest honest size. An IBPS signature now comes out near
+  276×118 px and 11 KB instead of 140×60 px with blank bytes.
+- **"Recommended" is a separate result.** Bank notices *prefer* pixel sizes. The checker used to treat a miss
+  as a problem; now it shows as advice, and only broken rules say "Must fix".
+- **Finished files are reopened** and measured before a tool says it's done.
+- **Type:** Plus Jakarta Sans for headings, Inter for text, IBM Plex Mono for sizes and pixels. Subset files,
+  SIL OFL. Anek is gone.
+- **Illustrations are images** (WebP), because the soft 3D set can't be drawn in code. The Compose drawings are gone.
+- **Five tabs** in the app: Home, Exams, Tools, Files and Settings.
+- **Undo goes both ways.** Signature strokes and passport touch-ups have redo, and clearing a signature can be undone.
+- **Website:** still static files with no framework, no outside requests and no storage of files. "Fix this file"
+  opens the tool in a new tab and hands the file over directly between the two pages.
+
+## Exam workspace (2026-12-29)
+
+- **One source for the rules.** `docs/site/rules.json` holds the exam, cycle, notice (number, title, date,
+  link), when it was read and last confirmed, and for each file the format, size, pixels, size on paper, what the
+  notice insists on and what it only recommends. `SiteRulesTest` fails if the app differs in any number, notice or word.
+- **All 14 notices were opened again on 29 December.** 12 are the same files the rules were read from. The Railway
+  site refused, so those two say "couldn't open it again" instead of claiming a check that didn't happen.
+- **Where a notice disagrees with itself, the app says so.** SSC CGL, CHSL and CPO print two signature sizes, and
+  NEET prints two ranges for finger prints.
+- **IBPS and NEET certificates now count as required.** The notices ask every candidate for them. The app
+  used to call them optional.
+- **"Passed" is about the file only.** What a person has to see is a separate list with ticks. "Saved" waits for
+  the required ticks, and a new file clears them.
+- **A corrected file is measured from scratch**, by the same check a stranger's file gets.
+- **A PDF that is too small can't be corrected.** The advice is to scan it again. Nothing is padded.
+- **Fixed:** after "Fix this file" the exam screen went on showing the old file's problem. The newer of the picked
+  and the saved file now counts.
+- **Privacy:** the website keeps files in the tab's memory and warns before it closes. The app reads a picked file
+  where it is and stores only the ticks and the chosen notice.
+
+## Image quality pass (2026-12-29)
+
+Measurements and limits are in [reports/image-quality.md](reports/image-quality.md). What to know before changing this code:
+
+- **`SignatureCleaner` reads the page first (`read`), then answers the slider (`clean`).** `InkReading` holds the paper's
+  brightness, its grain and how dark this ink is. The slider moves within that, so pale ink needs no setting, and
+  nothing is ever made thicker than it was written.
+- **Ruled lines and shadows are separated by darkness, not deleted with what touches them.** Before, a signature that
+  crossed a line was thrown away with the line.
+- **`SourceImageDecoder.decode` keeps the whole photo** up to 16.8 million pixels (12.6 below Android 8), and converts
+  to sRGB. `maxLongEdge` is for previews only: never pass it for a file that will be saved.
+- **`HairEdges` only adds.** Letting it take away bit into dark hair on a dark wall. It stops when less than 60% of the
+  background is even: on two real photos with blurred backgrounds an earlier version left a haze.
+- **`PassportRenderer.detailed` cuts the photo out again from the original** when the finished size needs more pixels
+  than the 1600 px editing copy has. If memory runs short the copy is used, as before.
+- **`FinishedImage.check` decodes the saved file and compares it with what was drawn.** Any tool that saves an image
+  should pass the bitmap it drew, and the smallest size if there is one.
+- **Shrinking is not done in linear light.** It thins dark text and pen strokes on white paper by a third or more.
+
+## Website creative direction (2026-12-30)
+
+- **The homepage hero is the photo tool itself**, using the same code as Resize Photo. A light 15 KB copy of the
+  sample is drawn first and the real 93 KB file follows after load.
+- **The other demonstrations load as they scroll near**, from `docs/site/demos.js`, and try again when the
+  connection returns.
+- **13 landing pages, and no more by number or exam name alone.** Each has its own tool settings and content in
+  `docs/_src/landings.mjs`. Exam tables are written from `rules.json`, never typed in.
+- **Measured tables come from `docs/_src/measured.json`.** Measure again when `image.js` or `pdfs.js` changes.
+- **No hreflang and no robots.txt.** There are no translated pages, and robots.txt is ignored in a project subfolder.
+- **Compress PDF now searches between its quality steps**, so a page at 200 KB keeps 154 dpi instead of 137.
+- Results and speed: `reports/website/README.md`.
+
 ## Size log
 
 Measured with `bundletool get-size total` on the R8-minified release bundle. This is the
@@ -925,3 +1087,13 @@ These affect later milestones. They're recorded here so they don't get silently 
 
 Open question: "batch processing (5+ files)" in §7 isn't defined in any feature. Is it batch
 resize only, or batch across all tools?
+
+## Quality audit (2026-12-30)
+
+- **MediaPipe's usage reports are off in the app too.** `tasks-core` 1.0.0 always logs to Google through DataTransport and has no
+  setting for it. `QuietMediaPipe` in `app/build.gradle.kts` changes one call, in `TasksStatsLoggerFactory`, to the library's own
+  `TasksStatsDummyLogger`. When MediaPipe is updated, run `PassportPipelineTest.findingThePersonReportsNothingToGoogle` on a device.
+- **Taking pages out of a PDF drops links to the pages left behind.** Otherwise those pages travel along unseen.
+- **`site/cutout.js` unpacks the background tool into memory, not a blob.** Chrome writes a blob from a stream to disk, which
+  fails when the disk is full.
+- **The licence texts in `assets/licenses` and `docs/licences.txt` come from the libraries themselves.** Refresh them when a library is updated.

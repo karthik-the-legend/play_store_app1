@@ -43,6 +43,7 @@ import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.BottomActionBar
 import app.formkit.core.ui.components.PrimaryButton
 import app.formkit.core.ui.components.Section
+import app.formkit.core.ui.components.SegmentedChoice
 import app.formkit.core.ui.components.rememberStorageAwareSave
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
@@ -54,7 +55,6 @@ import app.formkit.feature.pdf.common.PdfToolEffects
 import app.formkit.feature.pdf.common.PdfToolStartScreen
 import app.formkit.feature.pdf.common.PickedPdf
 import app.formkit.feature.pdf.common.PickedPdfCard
-import app.formkit.feature.pdf.common.SegmentedChoice
 import app.formkit.feature.pdf.common.ToolActivity
 import coil3.compose.AsyncImage
 import java.io.File
@@ -81,7 +81,7 @@ fun PdfToImagesRoute(
             heading = stringResource(R.string.pdf_images_heading),
             body = stringResource(R.string.pdf_images_body),
             pickLabel = stringResource(R.string.pdf_images_pick),
-            icon = R.drawable.ic_tool_pdf_to_images,
+            art = R.drawable.art_images,
             isLoading = activity.isImporting,
             snackbarHostState = snackbarHostState,
             onBack = onBack,
@@ -126,6 +126,7 @@ fun PdfToImagesRoute(
         onDismissPassword = viewModel::dismissPassword,
         onCancelWork = viewModel::cancelWork,
         onDismissProblem = viewModel::dismissProblem,
+        art = R.drawable.art_images,
     )
 }
 

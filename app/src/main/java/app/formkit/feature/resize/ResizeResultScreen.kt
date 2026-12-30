@@ -1,10 +1,16 @@
 package app.formkit.feature.resize
 
+import app.formkit.core.ui.theme.tones
+import kotlin.math.abs
+import app.formkit.core.ui.components.BeforeAfter
+import app.formkit.core.forms.FileType
+import app.formkit.core.forms.FileFacts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -21,21 +26,26 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.formkit.R
+import app.formkit.core.forms.FormFile
+import app.formkit.core.imaging.OutputFormat
 import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.ExportActionsBar
+import app.formkit.core.ui.components.FormChecklistCard
 import app.formkit.core.ui.components.ProOfferCard
 import app.formkit.core.ui.components.ResultShownEffect
+import app.formkit.core.ui.components.ResultSize
+import app.formkit.core.ui.components.UnderLimit
+import app.formkit.core.ui.components.ZoomableResult
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
+import app.formkit.core.ui.theme.popsIn
 import coil3.compose.AsyncImage
 import java.io.File
 
@@ -44,6 +54,7 @@ import java.io.File
 internal fun ResizeResultScreen(
     source: SourceImage,
     result: ResizeResult,
+    formFile: FormFile?,
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
@@ -62,6 +73,7 @@ internal fun ResizeResultScreen(
                 onSave = onSave,
                 onShare = onShare,
                 onDoAnother = onDoAnother,
+                onEdit = onBack,
             )
         },
     ) { innerPadding ->
@@ -72,8 +84,13 @@ internal fun ResizeResultScreen(
                 .padding(horizontal = Spacing.medium, vertical = Spacing.small),
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
-            ResultHeadline(result)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            ResultHeadline(source.sizeBytes, result)
+            FormChecklistCard(formFile?.id, FileFacts(result.sizeBytes, if (result.format == OutputFormat.Jpeg) FileType.Jpeg else FileType.Png, result.size), File(result.path), result.enlarged)
+            // Only pictures of the same shape can lie on top of each other; a cropped one is shown beside its original.
+            val ratio = source.width.toFloat() / source.height
+            val sameShape = abs(ratio - result.width.toFloat() / result.height) < ratio * 0.01f
+            if (sameShape) BeforeAfter(File(source.path), File(result.path), ratio.coerceAtLeast(0.75f))
+            if (!sameShape) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
                 PreviewTile(
                     label = stringResource(R.string.resize_result_before),
                     image = File(source.path),
@@ -88,7 +105,7 @@ internal fun ResizeResultScreen(
                     contentDescription = stringResource(R.string.cd_resized_photo),
                     size = formatSize(result.sizeBytes),
                     dimensions = result.size.toString(),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).popsIn(0.85f, delayMillis = 120),
                 )
             }
             ResultStats(source, result)
@@ -105,28 +122,19 @@ internal fun ResizeResultScreen(
 }
 
 @Composable
-private fun ResultHeadline(result: ResizeResult) {
+private fun ResultHeadline(originalBytes: Long, result: ResizeResult) {
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.tones.success.wash,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.popsIn(0.92f).fillMaxWidth(),
     ) {
         Column(
             modifier = Modifier.padding(Spacing.large),
             verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-            ) {
-                Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(
-                    text = stringResource(R.string.resize_result_under_limit, formatSize(result.maxBytes)),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-            Text(formatSize(result.sizeBytes), style = MaterialTheme.typography.displayMedium)
+            UnderLimit(stringResource(R.string.resize_result_under_limit, formatSize(result.maxBytes)))
+            ResultSize(from = originalBytes, to = result.sizeBytes)
             Text(
                 text = result.quality?.let { stringResource(R.string.resize_result_jpeg_quality, it) }
                     ?: stringResource(R.string.format_png),
@@ -155,16 +163,13 @@ private fun PreviewTile(
             verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            AsyncImage(
-                model = image,
-                contentDescription = contentDescription,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceContainer),
-            )
+            ZoomableResult(
+                image,
+                contentDescription,
+                Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainer),
+            ) {
+                AsyncImage(model = image, contentDescription = contentDescription, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            }
             Column {
                 Text(size, style = MaterialTheme.typography.titleMedium)
                 Text(dimensions, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

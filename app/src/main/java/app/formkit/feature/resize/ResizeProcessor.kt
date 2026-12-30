@@ -1,5 +1,6 @@
 package app.formkit.feature.resize
 
+import app.formkit.core.imaging.FinishedImage
 import android.graphics.Bitmap
 import app.formkit.core.di.DefaultDispatcher
 import app.formkit.core.imaging.AndroidImageCodec
@@ -10,7 +11,7 @@ import app.formkit.core.imaging.SizeTargeter
 import app.formkit.core.imaging.SourceImageDecoder
 import app.formkit.core.imaging.TargetOutcome
 import app.formkit.core.imaging.TargetProgress
-import app.formkit.core.imaging.centerCropToAspect
+import app.formkit.core.imaging.cropToAspect
 import app.formkit.core.imaging.flattenOntoWhite
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -25,6 +26,8 @@ sealed interface ResizeOutcome {
         val size: PixelSize,
         val quality: Int?,
         val cropped: Boolean,
+        /** Larger than the size asked for, to reach the minimum. */
+        val enlarged: Boolean,
     ) : ResizeOutcome
 
     data class TooLarge(val smallestBytes: Long, val size: PixelSize, val canDownscale: Boolean) : ResizeOutcome
@@ -41,6 +44,8 @@ class ResizeProcessor @Inject constructor(
         source: File,
         target: SizeTarget,
         output: File,
+        cropX: Float = 0.5f,
+        cropY: Float = 0.5f,
         onProgress: (TargetProgress) -> Unit = {},
     ): ResizeOutcome = withContext(dispatcher) {
         val decoded = decoder.decode(source)
@@ -50,7 +55,7 @@ class ResizeProcessor @Inject constructor(
             var cropped = false
 
             target.exactSize?.let { exact ->
-                val crop = centerCropToAspect(working, exact)
+                val crop = cropToAspect(working, exact, cropX, cropY)
                 if (crop !== working) {
                     bitmaps += crop
                     working = crop
@@ -62,13 +67,14 @@ class ResizeProcessor @Inject constructor(
             }
 
             // Photos come out of the shrink lightly sharpened, the way a sharp original looked.
-            when (val outcome = SizeTargeter(codec.forPhotos).fit(working, target, onProgress)) {
+            val picture = working
+            when (val outcome = SizeTargeter.growing(target) { SizeTargeter(codec.forPhotos).fit(picture, it, onProgress) }) {
                 is TargetOutcome.Fitted -> {
                     output.parentFile?.mkdirs()
                     output.writeBytes(outcome.bytes)
                     val written = output.length()
-                    check(written <= target.maxBytes) { "Wrote $written bytes, over the ${target.maxBytes} byte limit" }
-                    ResizeOutcome.Done(output, written, outcome.size, outcome.quality, cropped)
+                    FinishedImage.check(output, outcome.size, target.format, target.maxBytes, target.minBytes ?: 0, picture)
+                    ResizeOutcome.Done(output, written, outcome.size, outcome.quality, cropped, target.exactSize != null && outcome.size != target.exactSize)
                 }
                 is TargetOutcome.TooLarge -> ResizeOutcome.TooLarge(outcome.smallestBytes, outcome.size, outcome.canDownscale)
                 is TargetOutcome.TooSmall -> ResizeOutcome.TooSmall(outcome.largestBytes, outcome.size)

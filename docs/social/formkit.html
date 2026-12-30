@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FormKit explainer</title>
+<script src="assets.js"></script>
+<style>
+  :root {
+    --canvas: #F6F6FB; --ink: #17171F; --muted: #6B6A78; --line: #E4E2EC;
+    --indigo: #3F3CBB; --indigo-soft: #E3E1FF; --indigo-deep: #24218A; --ok: #1F9D62;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #111; overflow: hidden; }
+  body { font-family: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: var(--canvas); overflow: hidden; transform-origin: 0 0; }
+  .layer { position: absolute; inset: 0; will-change: opacity, filter; }
+  .cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  .nowrap { white-space: nowrap; }
+
+  /* text lines */
+  .line { position: absolute; left: 960px; top: 540px; font-size: 30px; font-weight: 500; letter-spacing: -0.4px; white-space: nowrap; }
+  .line .w { display: inline-block; position: relative; }
+  .hl { position: absolute; left: -6px; top: 2px; bottom: 0; border-radius: 6px; background: rgba(63,60,187,.17); transform-origin: 0 50%; z-index: -1; }
+  .small { position: absolute; left: 960px; top: 540px; font-size: 40px; color: var(--muted); font-weight: 400; letter-spacing: -0.2px; }
+
+  /* app UI */
+  .card { position: absolute; background: #fff; border: 1px solid var(--line); border-radius: 28px; box-shadow: 0 30px 80px rgba(23,23,60,.10), 0 2px 8px rgba(23,23,60,.05); }
+  .bar { position: absolute; left: 0; right: 0; top: 0; height: 84px; display: flex; align-items: center; gap: 22px; padding: 0 34px; font-size: 24px; font-weight: 600; }
+  .arrow { width: 26px; height: 26px; border-left: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: rotate(45deg); margin-left: 6px; }
+  .label { font-size: 21px; font-weight: 600; }
+  .help { font-size: 18px; color: var(--muted); }
+  .chips { display: flex; gap: 12px; flex-wrap: nowrap; }
+  .chip { height: 48px; padding: 0 20px; border-radius: 12px; border: 1.5px solid #C9C6D3; display: flex; align-items: center; font-size: 19px; font-weight: 600; color: #3B3A47; background: #fff; }
+  .chip.on { background: var(--indigo-soft); border-color: var(--indigo-soft); color: var(--indigo-deep); }
+  .btn { height: 70px; border-radius: 18px; background: var(--indigo); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 600; }
+  .result { position: absolute; border-radius: 24px; background: var(--indigo-soft); color: var(--indigo-deep); padding: 26px 32px; }
+  .result .ok { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 600; }
+  .tick { width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid var(--indigo-deep); position: relative; }
+  .tick::after { content: ""; position: absolute; left: 8px; top: 4px; width: 8px; height: 14px; border-right: 2.5px solid var(--indigo-deep); border-bottom: 2.5px solid var(--indigo-deep); transform: rotate(40deg); }
+  .big { font-size: 64px; font-weight: 700; letter-spacing: -1.5px; margin-top: 6px; }
+  .meta { font-size: 19px; margin-top: 4px; }
+  .tool { position: absolute; width: 200px; height: 150px; border-radius: 22px; background: #fff; border: 1px solid var(--line); padding: 22px; box-shadow: 0 12px 30px rgba(23,23,60,.07); }
+  .tile { width: 48px; height: 48px; border-radius: 13px; background: var(--indigo-soft); display: flex; align-items: center; justify-content: center; }
+  .tool .t { margin-top: 18px; font-size: 19px; font-weight: 600; }
+  #cursor { position: absolute; width: 34px; height: 34px; z-index: 50; pointer-events: none; }
+  .ripple { position: absolute; border-radius: 50%; border: 3px solid rgba(63,60,187,.5); }
+  .dash { position: absolute; left: 0; right: 0; height: 0; border-top: 3px dashed rgba(23,23,31,.55); }
+  .end-name { position: absolute; left: 960px; top: 450px; font-size: 168px; font-weight: 700; letter-spacing: -4px; color: #fff; }
+  .end-sub { position: absolute; left: 960px; top: 600px; font-size: 42px; color: rgba(255,255,255,.88); }
+  .pill { position: absolute; left: 960px; top: 720px; height: 88px; padding: 0 48px; border-radius: 44px; background: #fff; color: var(--indigo); font-size: 34px; font-weight: 700; display: flex; align-items: center; }
+
+  #controls { position: fixed; left: 0; right: 0; bottom: 0; height: 52px; background: #1b1b22; display: flex; gap: 12px; align-items: center; padding: 0 14px; color: #ddd; font: 14px system-ui; }
+  #controls input { flex: 1; }
+  #controls button { background: #3F3CBB; color: #fff; border: 0; border-radius: 8px; padding: 8px 16px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="silk" width="1920" height="1080" class="layer"></canvas>
+
+  <!-- 0: Introducing -->
+  <div class="layer" id="L0"><div class="small nowrap" id="intro">Introducing</div></div>
+
+  <!-- 1: brand -->
+  <div class="layer" id="L1">
+    <div class="cam" id="C1">
+      <div class="end-name nowrap" id="brandName">FormKit</div>
+      <div class="end-sub nowrap" id="brandSub">Form-ready photos and PDFs, on your phone.</div>
+    </div>
+  </div>
+
+  <!-- 2..: title lines -->
+  <div class="layer" id="L2"><div class="cam" id="C2"><div class="line" id="T2"></div></div></div>
+  <div class="layer" id="L3"><div class="cam" id="C3"><div class="line" id="T3"></div></div></div>
+  <div class="layer" id="L5"><div class="cam" id="C5"><div class="line" id="T5"></div></div></div>
+  <div class="layer" id="L7"><div class="cam" id="C7"><div class="line" id="T7"></div></div></div>
+  <div class="layer" id="L9"><div class="cam" id="C9"><div class="line" id="T9"></div></div></div>
+
+  <!-- 4: resize UI -->
+  <div class="layer" id="L4"><div class="cam" id="C4">
+    <div class="card" id="rzCard" style="left:520px; top:110px; width:880px; height:860px;">
+      <div class="bar"><div class="arrow"></div>Resize to exact KB</div>
+      <div style="position:absolute; left:34px; top:104px; right:34px; height:150px; border-radius:20px; background:#F4F3F9; display:flex; align-items:center; gap:24px; padding:0 24px;">
+        <img id="rzThumb" style="width:96px; height:118px; object-fit:cover; border-radius:12px;">
+        <div><div class="label">photo.jpg</div><div class="help" style="margin-top:6px">2.4 MB · 3000 × 4000</div></div>
+      </div>
+      <div style="position:absolute; left:34px; top:290px;"><div class="label">Size limit</div><div class="help" style="margin-top:6px">The file will be no bigger than this.</div></div>
+      <div class="chips" style="position:absolute; left:34px; top:372px;">
+        <div class="chip" id="chip20">20 KB</div><div class="chip">50 KB</div><div class="chip">100 KB</div><div class="chip">200 KB</div><div class="chip">Custom</div>
+      </div>
+      <div style="position:absolute; left:34px; top:470px;"><div class="label">Dimensions</div><div class="help" style="margin-top:6px">Forms often ask for an exact size in pixels.</div></div>
+      <div class="chips" style="position:absolute; left:34px; top:552px;">
+        <div class="chip on">Keep original</div><div class="chip">200×230</div><div class="chip">413×531</div>
+      </div>
+      <div class="btn" id="rzBtn" style="position:absolute; left:34px; right:34px; bottom:34px;"><span id="rzBtnText">Resize to 50 KB</span></div>
+      <div id="rzProg" style="position:absolute; left:34px; right:34px; bottom:34px; height:70px; border-radius:18px; background:#ECEBF5; overflow:hidden; opacity:0;">
+        <div id="rzProgFill" style="height:100%; width:0%; background:var(--indigo);"></div>
+      </div>
+    </div>
+    <div class="result" id="rzResult" style="left:560px; top:300px; width:800px; box-shadow: 0 30px 70px rgba(36,33,138,.18);">
+      <div class="ok"><div class="tick"></div>Under your 20 KB limit</div>
+      <div class="big" id="rzBig">2.4 MB</div>
+      <div class="meta">352 × 783 · JPEG · sharpest size picked for you</div>
+    </div>
+  </div></div>
+
+  <!-- 6: passport UI -->
+  <div class="layer" id="L6"><div class="cam" id="C6">
+    <div class="card" style="left:560px; top:70px; width:800px; height:940px;">
+      <div class="bar"><div class="arrow"></div>Passport photo</div>
+      <div id="ppFrame" style="position:absolute; left:150px; top:110px; width:500px; height:643px; border-radius:6px; overflow:hidden; box-shadow: 0 0 0 1px #DAD7E3;">
+        <div id="ppBg" style="position:absolute; inset:0; background:#fff;"></div>
+        <img id="ppOrig" style="position:absolute; left:-30px; top:-20px; width:560px; height:737px;">
+        <img id="ppCut" style="position:absolute; left:-30px; top:-20px; width:560px; height:737px;">
+        <div id="ppScan" style="position:absolute; left:0; right:0; height:6px; background:linear-gradient(90deg, transparent, #8E8BFF, transparent);"></div>
+        <div id="ppGuides" style="position:absolute; inset:0;">
+          <div class="dash" style="top:44px"></div><div class="dash" style="top:286px"></div><div class="dash" style="top:543px"></div>
+        </div>
+      </div>
+      <div style="position:absolute; left:34px; top:780px;"><div class="label">Background</div></div>
+      <div class="chips" style="position:absolute; left:34px; top:830px;">
+        <div class="chip" id="ppWhite">White</div><div class="chip" id="ppBlue">Blue</div><div class="chip">Grey</div>
+      </div>
+      <div id="ppBadge" class="chip on" style="position:absolute; right:34px; top:830px;">35 × 45 mm · 300 DPI</div>
+    </div>
+  </div></div>
+
+  <!-- 8: signature UI -->
+  <div class="layer" id="L8"><div class="cam" id="C8">
+    <div class="card" style="left:440px; top:150px; width:1040px; height:780px;">
+      <div class="bar"><div class="arrow"></div>Clean up signature</div>
+      <div id="sgBox" style="position:absolute; left:100px; top:120px; width:840px; height:400px; border-radius:14px; overflow:hidden;">
+        <div id="sgChecker" style="position:absolute; inset:0; background-color:#fff; background-image: linear-gradient(45deg,#E6E5EE 25%,transparent 25%,transparent 75%,#E6E5EE 75%), linear-gradient(45deg,#E6E5EE 25%,transparent 25%,transparent 75%,#E6E5EE 75%); background-size:32px 32px; background-position:0 0,16px 16px;"></div>
+        <img id="sgClean" style="position:absolute; inset:0; width:840px; height:400px;">
+        <img id="sgClear" style="position:absolute; inset:0; width:840px; height:400px; mix-blend-mode:multiply;">
+        <div id="sgPhotoWrap" style="position:absolute; inset:0; overflow:hidden;"><img id="sgPhoto" style="position:absolute; left:0; top:0; width:840px; height:400px;"></div>
+        <div id="sgSweep" style="position:absolute; top:0; bottom:0; width:6px; background:linear-gradient(180deg, transparent, #8E8BFF, transparent);"></div>
+      </div>
+      <div style="position:absolute; left:100px; top:560px;"><div class="label">Background</div></div>
+      <div class="chips" style="position:absolute; left:100px; top:610px;"><div class="chip on" id="sgWhite">White</div><div class="chip" id="sgTrans">Transparent</div></div>
+      <div class="chip on" id="sgBadge" style="position:absolute; right:100px; top:610px;">✓&nbsp; 19 KB · under your 20 KB limit</div>
+    </div>
+  </div></div>
+
+  <!-- 10: compress UI -->
+  <div class="layer" id="L10"><div class="cam" id="C10">
+    <div class="card" style="left:360px; top:120px; width:1200px; height:840px;">
+      <div class="bar"><div class="arrow"></div>Compress PDF</div>
+      <img id="pdfPage" style="position:absolute; left:40px; top:110px; width:470px; height:665px; border-radius:6px; box-shadow: 0 0 0 1px #DAD7E3, 0 16px 40px rgba(23,23,60,.10);">
+      <div style="position:absolute; left:560px; top:120px; right:40px;">
+        <div class="label" style="font-size:24px">Application_form.pdf</div>
+        <div class="help" style="margin-top:8px; font-size:20px">1 page · <span id="pdfSize">2.1 MB</span></div>
+        <div class="label" style="margin-top:46px">Size limit</div>
+        <div class="chips" style="margin-top:16px;"><div class="chip">50 KB</div><div class="chip" id="pdf100">100 KB</div><div class="chip">200 KB</div><div class="chip">500 KB</div></div>
+        <div class="btn" id="pdfBtn" style="margin-top:46px;">Compress PDF</div>
+        <div class="result" id="pdfResult" style="position:relative; margin-top:30px;">
+          <div class="ok"><div class="tick"></div>Under your 100 KB limit</div>
+          <div class="big" id="pdfBig">2.1 MB</div>
+          <div class="meta">Text kept sharp, only the photo shrunk</div>
+        </div>
+      </div>
+    </div>
+    <div id="tools">
+      <div class="tool" style="left:260px; top:860px"><div class="tile">▤</div><div class="t">Scan to PDF</div></div>
+      <div class="tool" style="left:500px; top:860px"><div class="tile">▣</div><div class="t">Images to PDF</div></div>
+      <div class="tool" style="left:740px; top:860px"><div class="tile">⧉</div><div class="t">Merge PDFs</div></div>
+      <div class="tool" style="left:980px; top:860px"><div class="tile">⫽</div><div class="t">Split PDF</div></div>
+      <div class="tool" style="left:1220px; top:860px"><div class="tile">◫</div><div class="t">PDF to images</div></div>
+      <div class="tool" style="left:1460px; top:860px"><div class="tile">⇲</div><div class="t">Resize to KB</div></div>
+    </div>
+  </div></div>
+
+  <!-- 11: closer on silk -->
+  <div class="layer" id="L11">
+    <div class="line nowrap" id="closer1" style="color:#fff; font-size:96px; font-weight:600; letter-spacing:-2.4px; top:460px;">
+      Made for <span id="rot" style="display:inline-block; position:relative;"><span id="rotBox" style="position:absolute; inset:2px -10px -2px -10px; border-radius:12px; background:rgba(255,255,255,.18);"></span><span id="rotText">exam forms</span></span>.
+    </div>
+    <div class="line nowrap" id="closer2" style="color:rgba(255,255,255,.9); font-size:48px; top:610px;">Works offline. Your files never leave your phone.</div>
+  </div>
+
+  <!-- 12: end card -->
+  <div class="layer" id="L12">
+    <div class="end-name nowrap" id="endName">FormKit</div>
+    <div class="end-sub nowrap" id="endSub">Photo, signature and PDF tools for online forms</div>
+    <div class="pill nowrap" id="endPill">Free on Google Play</div>
+  </div>
+
+  <svg id="cursor" viewBox="0 0 24 24"><path d="M5 2 L5 19 L9.5 15 L12.4 21.4 L15.2 20.1 L12.4 13.9 L18.5 13.9 Z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  <div class="ripple" id="ripple"></div>
+</div>
+<div id="controls"><button id="play">Play</button><input id="scrub" type="range" min="0" max="60" step="0.01" value="0"><span id="tc">0.00</span></div>
+
+<script>
+/* ===== BEAT SHEET (seconds) =====================================================
+ 0.0  "Introducing" fades up                           sound: soft pad starts
+ 1.6  indigo silk sweeps in, "FormKit" + subtitle      sound: whoosh, chime
+ 4.6  "Your form says: photo under 20 KB." types        sound: key ticks, whoosh on push
+ 9.6  "Hit any KB limit. Exactly."                       sound: whoosh
+12.6  Resize UI: cursor taps 20 KB (14.0), Resize (15.3), progress, 19 KB result (16.8)   clicks, tick
+21.0  "Passport photos. Background removed."            whoosh
+24.0  Passport UI: scan removes background (25.0–26.4), guides, taps Blue (28.3)          sweep, click
+32.0  "Signatures, lifted off the page."                 whoosh
+35.0  Signature UI: sweep cleans it (36.4–38.0), taps Transparent (39.6)                  sweep, click, tick
+42.0  "PDFs that fit. Text stays sharp."                 whoosh
+45.0  Compress UI: taps 100 KB (46.0), Compress (47.0), 98 KB (48.4), zoom on text, tools  clicks, tick
+52.0  silk: "Made for [exam forms / job portals / scholarships]." + offline line          lift in music
+56.4  end card: FormKit, tagline, "Free on Google Play"                                   chime
+60.0  end
+================================================================================ */
+const W = 1920, H = 1080, DUR = 60;
+window.VIDEO = { w: W, h: H, duration: DUR };
+
+function spring(t, w = 14, z = 0.82) {
+  if (t <= 0) return 0;
+  if (z >= 1) return 1 - Math.exp(-w * t) * (1 + w * t);
+  const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t));
+}
+const kf = keys => t => { if (t <= keys[0][0]) return keys[0][1]; for (let i = 1; i < keys.length; i++) { const [a, va] = keys[i - 1], [b, vb, e = ease] = keys[i]; if (t <= b) return lerp(va, vb, e((t - a) / (b - a))); } return keys[keys.length - 1][1]; };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = x => (x = clamp(x), x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const rng = s => () => (s = (s + 0x6D2B79F5) | 0, s = Math.imul(s ^ (s >>> 15), 1 | s), s ^= s + Math.imul(s ^ (s >>> 7), 61 | s), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
+const $ = id => document.getElementById(id);
+
+// ---------- images
+$('rzThumb').src = ASSETS.portrait; $('ppOrig').src = ASSETS.portrait; $('ppCut').src = ASSETS.cutout;
+$('sgPhoto').src = ASSETS.signPhoto; $('sgClean').src = ASSETS.signClean; $('sgClear').src = ASSETS.signClean;
+$('pdfPage').src = ASSETS.formPage;
+
+// ---------- silk gradient, drawn once (slow diagonal light bands on indigo)
+const silk = $('silk'), sctx = silk.getContext('2d');
+const silkTex = document.createElement('canvas'); silkTex.width = 2600; silkTex.height = 1700;
+(() => {
+  const c = silkTex.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 2600, 1700);
+  g.addColorStop(0, '#5A57D6'); g.addColorStop(.5, '#3F3CBB'); g.addColorStop(1, '#262293');
+  c.fillStyle = g; c.fillRect(0, 0, 2600, 1700);
+  const r = rng(7);
+  for (let i = 0; i < 9; i++) {
+    const x = r() * 2600, w = 220 + r() * 420, a = .05 + r() * .09;
+    const b = c.createLinearGradient(x - w, 0, x + w, 0);
+    b.addColorStop(0, 'rgba(255,255,255,0)'); b.addColorStop(.5, `rgba(255,255,255,${a})`); b.addColorStop(1, 'rgba(255,255,255,0)');
+    c.save(); c.translate(1300, 850); c.rotate(-0.55); c.translate(-1300, -850); c.fillStyle = b; c.fillRect(-600, -800, 3800, 3300); c.restore();
+  }
+  const v = c.createRadialGradient(1300, 700, 200, 1300, 850, 1500);
+  v.addColorStop(0, 'rgba(255,255,255,.10)'); v.addColorStop(1, 'rgba(0,0,0,.18)');
+  c.fillStyle = v; c.fillRect(0, 0, 2600, 1700);
+})();
+function drawSilk(t, alpha) {
+  sctx.clearRect(0, 0, W, H);
+  if (alpha <= 0) return;
+  sctx.globalAlpha = alpha;
+  sctx.drawImage(silkTex, -260 - 90 * Math.sin(t * 0.13), -260 - 70 * Math.cos(t * 0.11));
+  sctx.globalAlpha = 1;
+}
+
+// ---------- title lines: words fade up, then the camera pushes in and a phrase gets a highlight
+function buildLine(id, text, hlFrom) {
+  const el = $(id), words = text.split(' ');
+  el.innerHTML = words.map((w, i) => `<span class="w" data-i="${i}">${i >= hlFrom ? '' : ''}${w}</span>`).join(' ');
+  // highlight box spanning words from hlFrom to the end
+  const hl = document.createElement('div'); hl.className = 'hl'; el.appendChild(hl);
+  el.style.transform = 'translate(-50%,-50%)';
+  const spans = [...el.querySelectorAll('.w')];
+  const first = spans[hlFrom], last = spans[spans.length - 1];
+  hl.style.left = (first.offsetLeft - 5) + 'px'; hl.style.width = (last.offsetLeft + last.offsetWidth - first.offsetLeft + 10) + 'px';
+  return { el, spans, hl, width: el.offsetWidth };
+}
+const LINES = {
+  T2: { ...buildLine('T2', 'Your form says: photo under 20 KB.', 3), t0: 4.6, t1: 9.6, type: true },
+  T3: { ...buildLine('T3', 'Hit any KB limit. Exactly.', 4), t0: 9.6, t1: 12.6 },
+  T5: { ...buildLine('T5', 'Passport photos. Background removed.', 2), t0: 21.0, t1: 24.0 },
+  T7: { ...buildLine('T7', 'Signatures, lifted off the page.', 1), t0: 32.0, t1: 35.0 },
+  T9: { ...buildLine('T9', 'PDFs that fit. Text stays sharp.', 3), t0: 42.0, t1: 45.0 },
+};
+function seekLine(L, cam, t) {
+  const { spans, hl, width, t0, t1 } = L, n = spans.length;
+  const lt = t - t0;
+  spans.forEach((s, i) => {
+    const at = L.type ? 0.25 + i * 0.2 : 0.2 + i * 0.12;
+    const k = easeOut(seg(lt, at, at + 0.45));
+    s.style.opacity = k; s.style.transform = `translateY(${(1 - k) * 14}px)`;
+  });
+  const landed = (L.type ? 0.25 + n * 0.2 : 0.2 + n * 0.12) + 0.3;
+  hl.style.transform = `scaleX(${ease(seg(lt, landed + 0.5, landed + 1.0))})`;
+  const target = 0.74 * W / width;
+  const s = kf([[0, 1], [landed - 0.1, 1.05], [landed + 0.9, target * 0.94], [t1 - t0, target]])(lt);
+  cam.style.transform = `translate(${960 - 960 * s}px, ${540 - 540 * s}px) scale(${s})`;
+}
+
+// ---------- layers: [id, in, out] with a short blur dissolve
+const LAYERS = [['L0', 0, 1.9], ['L1', 1.6, 4.8], ['L2', 4.6, 9.8], ['L3', 9.6, 12.8], ['L4', 12.6, 21.2], ['L5', 21.0, 24.2], ['L6', 24.0, 32.2],
+  ['L7', 32.0, 35.2], ['L8', 35.0, 42.2], ['L9', 42.0, 45.2], ['L10', 45.0, 52.2], ['L11', 52.0, 56.6], ['L12', 56.4, 60.01]];
+function layerAlpha(t, a, b) { return Math.min(easeOut(seg(t, a, a + 0.4)), 1 - ease(seg(t, b - 0.4, b))); }
+
+// camera helper: center (cx, cy) in stage px shown at scale s
+function camera(el, cx, cy, s) { el.style.transform = `translate(${960 - cx * s}px, ${540 - cy * s}px) scale(${s})`; }
+
+// cursor: one path for the whole film, in screen space (after camera); clicks listed with times
+const CLICKS = [14.0, 15.3, 28.3, 39.6, 46.0, 47.0];
+let cursorPath; // baked below
+
+function seek(T) {
+  const t = ((T % DUR) + DUR) % DUR;
+  for (const [id, a, b] of LAYERS) {
+    const el = $(id), al = layerAlpha(t, a, b);
+    el.style.opacity = al; el.style.display = al <= 0.001 ? 'none' : 'block';
+    const blur = (1 - al) * 6; el.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : 'none';
+  }
+  // silk under brand, closer and end card
+  const silkA = Math.max(layerAlpha(t, 1.6, 4.8), layerAlpha(t, 52.0, 60.01));
+  drawSilk(t, silkA);
+
+  // 0: introducing
+  $('intro').style.transform = `translate(-50%,-50%) translateY(${(1 - easeOut(seg(t, .2, .9))) * 12}px)`;
+  // 1: brand
+  const bs = kf([[1.6, 0.9], [2.6, 1], [4.8, 1.06]])(t);
+  camera($('C1'), 960, 540, bs);
+  $('brandName').style.transform = `translate(-50%,-50%)`; $('brandName').style.opacity = easeOut(seg(t, 1.9, 2.6));
+  $('brandSub').style.transform = `translate(-50%,-50%) translateY(${(1 - easeOut(seg(t, 2.3, 3.0))) * 12}px)`; $('brandSub').style.opacity = easeOut(seg(t, 2.3, 3.0));
+
+  for (const [id, L] of Object.entries(LINES)) if (t > L.t0 - 0.1 && t < L.t1 + 0.3) seekLine(L, $('C' + id.slice(1)), t);
+
+  // 4: resize
+  if (t > 12.5 && t < 21.3) {
+    const on = t >= 14.0;
+    $('chip20').className = 'chip' + (on ? ' on' : '');
+    $('rzBtnText').textContent = on ? 'Resize to 20 KB' : 'Resize to 50 KB';
+    const prog = seg(t, 15.4, 16.6);
+    $('rzProg').style.opacity = (t > 15.35 && t < 16.8) ? 1 : 0;
+    $('rzProgFill').style.width = (ease(prog) * 100) + '%';
+    const rIn = spring(t - 16.75, 13, 0.9);
+    $('rzResult').style.opacity = clamp(rIn * 1.5); $('rzResult').style.transform = `translateY(${(1 - rIn) * 60}px) scale(${0.96 + 0.04 * rIn})`;
+    $('rzCard').style.opacity = 1 - 0.55 * clamp(rIn);
+    const bytes = Math.exp(lerp(Math.log(2.4 * 1024 * 1024), Math.log(19 * 1024), ease(seg(t, 16.9, 17.9))));
+    $('rzBig').textContent = bytes > 1024 * 1024 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.round(bytes / 1024) + ' KB';
+    const cx = kf([[12.6, 800], [13.6, 820], [14.6, 720], [15.6, 960], [16.6, 960], [17.4, 960], [19.2, 960], [20.4, 960]])(t);
+    const cy = kf([[12.6, 330], [13.6, 400], [14.6, 420], [15.6, 900], [16.6, 900], [17.4, 420], [19.2, 430], [20.4, 540]])(t);
+    const cs = kf([[12.6, 1.55], [13.6, 1.45], [14.6, 1.5], [15.6, 1.3], [16.6, 1.3], [17.4, 1.6], [19.2, 1.65], [20.4, 1.0]])(t);
+    camera($('C4'), cx, cy, cs);
+  }
+  // 6: passport
+  if (t > 23.9 && t < 32.3) {
+    const sweep = seg(t, 25.0, 26.4);
+    $('ppScan').style.top = (sweep * 643 - 3) + 'px'; $('ppScan').style.opacity = (sweep > 0 && sweep < 1) ? 1 : 0;
+    $('ppOrig').style.clipPath = `inset(${sweep * 100}% 0 0 0)`;
+    $('ppCut').style.opacity = sweep > 0 ? 1 : 0; $('ppCut').style.clipPath = `inset(0 0 ${(1 - sweep) * 100}% 0)`;
+    $('ppGuides').style.opacity = easeOut(seg(t, 26.6, 27.2)) * (1 - easeOut(seg(t, 29.8, 30.4))) * 0.9;
+    const blue = seg(t, 28.3, 28.7);
+    $('ppBg').style.background = `rgb(${Math.round(lerp(255, 110, blue))},${Math.round(lerp(255, 168, blue))},${Math.round(lerp(255, 232, blue))})`;
+    $('ppWhite').className = 'chip' + (t < 28.3 ? ' on' : ''); $('ppBlue').className = 'chip' + (t >= 28.3 ? ' on' : '');
+    const bIn = spring(t - 29.0, 12, 0.9); $('ppBadge').style.opacity = clamp(bIn * 1.4); $('ppBadge').style.transform = `translateY(${(1 - bIn) * 16}px)`;
+    const cx = kf([[24.0, 960], [25.0, 960], [26.8, 960], [27.6, 760], [28.8, 760], [29.6, 1100], [30.6, 960], [31.6, 960]])(t);
+    const cy = kf([[24.0, 420], [25.0, 440], [26.8, 440], [27.6, 860], [28.8, 860], [29.6, 860], [30.6, 540], [31.6, 540]])(t);
+    const cs = kf([[24.0, 1.35], [25.0, 1.45], [26.8, 1.45], [27.6, 1.5], [28.8, 1.5], [29.6, 1.4], [30.6, 1.0], [31.6, 1.02]])(t);
+    camera($('C6'), cx, cy, cs);
+  }
+  // 8: signature
+  if (t > 34.9 && t < 42.3) {
+    const sw = seg(t, 36.4, 38.0);
+    $('sgPhotoWrap').style.clipPath = `inset(0 0 0 ${sw * 100}%)`;
+    $('sgSweep').style.left = (sw * 840 - 3) + 'px'; $('sgSweep').style.opacity = (sw > 0 && sw < 1) ? 1 : 0;
+    const trans = t >= 39.6;
+    $('sgClean').style.opacity = trans ? 0 : 1; $('sgClear').style.opacity = trans ? 1 : 0;
+    $('sgChecker').style.backgroundColor = '#fff'; $('sgChecker').style.opacity = trans ? 1 : 0;
+    $('sgWhite').className = 'chip' + (trans ? '' : ' on'); $('sgTrans').className = 'chip' + (trans ? ' on' : '');
+    const bIn = spring(t - 38.3, 12, 0.9); $('sgBadge').style.opacity = clamp(bIn * 1.4); $('sgBadge').style.transform = `translateY(${(1 - bIn) * 16}px)`;
+    const cx = kf([[35.0, 960], [36.2, 960], [38.2, 960], [39.0, 780], [40.2, 780], [41.2, 960], [42.0, 960]])(t);
+    const cy = kf([[35.0, 470], [36.2, 470], [38.2, 470], [39.0, 760], [40.2, 760], [41.2, 540], [42.0, 540]])(t);
+    const cs = kf([[35.0, 1.4], [36.2, 1.55], [38.2, 1.6], [39.0, 1.45], [40.2, 1.45], [41.2, 1.0], [42.0, 1.02]])(t);
+    camera($('C8'), cx, cy, cs);
+  }
+  // 10: compress
+  if (t > 44.9 && t < 52.3) {
+    $('pdf100').className = 'chip' + (t >= 46.0 ? ' on' : '');
+    const press = seg(t, 47.0, 47.15) * (1 - seg(t, 47.15, 47.35));
+    $('pdfBtn').style.transform = `scale(${1 - 0.03 * press})`;
+    const rIn = spring(t - 47.9, 13, 0.9);
+    $('pdfResult').style.opacity = clamp(rIn * 1.5); $('pdfResult').style.transform = `translateY(${(1 - rIn) * 40}px)`;
+    const bytes = Math.exp(lerp(Math.log(2.1 * 1048576), Math.log(98 * 1024), ease(seg(t, 48.0, 49.0))));
+    const fmt = bytes > 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.round(bytes / 1024) + ' KB';
+    $('pdfBig').textContent = fmt; $('pdfSize').textContent = t > 49.0 ? '98 KB' : '2.1 MB';
+    const tl = easeOut(seg(t, 50.6, 51.4));
+    [...$('tools').children].forEach((c, i) => { const k = easeOut(seg(t, 50.6 + i * 0.08, 51.2 + i * 0.08)); c.style.opacity = k; c.style.transform = `translateY(${(1 - k) * 40}px)`; });
+    const cx = kf([[45.0, 1240], [46.4, 1240], [47.4, 1240], [48.4, 1240], [49.4, 1240], [49.9, 560], [50.5, 560], [51.3, 960], [52.0, 960]])(t);
+    const cy = kf([[45.0, 380], [46.4, 400], [47.4, 520], [48.4, 680], [49.4, 680], [49.9, 330], [50.5, 330], [51.3, 600], [52.0, 600]])(t);
+    const cs = kf([[45.0, 1.5], [46.4, 1.45], [47.4, 1.4], [48.4, 1.5], [49.4, 1.5], [49.9, 2.6], [50.5, 2.7], [51.3, 0.92], [52.0, 0.94]])(t);
+    camera($('C10'), cx, cy, cs);
+  }
+  // 11: closer
+  if (t > 51.9 && t < 56.7) {
+    const words = ['exam forms', 'job portals', 'scholarships'];
+    const idx = clamp(Math.floor((t - 52.8) / 1.0), 0, 2);
+    const local = (t - 52.8) - idx * 1.0;
+    $('rotText').textContent = words[idx];
+    const k = idx === 0 ? 1 : easeOut(seg(local, 0, 0.35));
+    $('rotText').style.opacity = k; $('rotText').style.display = 'inline-block'; $('rotText').style.transform = `translateY(${(1 - k) * 22}px)`;
+    $('closer1').style.transform = `translate(-50%,-50%) translateY(${(1 - easeOut(seg(t, 52.0, 52.6))) * 18}px)`;
+    $('closer1').style.opacity = easeOut(seg(t, 52.0, 52.6));
+    $('closer2').style.transform = `translate(-50%,-50%) translateY(${(1 - easeOut(seg(t, 54.6, 55.2))) * 14}px)`;
+    $('closer2').style.opacity = easeOut(seg(t, 54.6, 55.2));
+  }
+  // 12: end card
+  if (t > 56.3) {
+    const k1 = spring(t - 56.5, 10, 0.95), k2 = easeOut(seg(t, 57.0, 57.6)), k3 = spring(t - 57.5, 11, 0.9);
+    $('endName').style.transform = `translate(-50%,-50%) scale(${0.92 + 0.08 * k1})`; $('endName').style.opacity = clamp(k1 * 1.3);
+    $('endSub').style.transform = `translate(-50%,-50%) translateY(${(1 - k2) * 14}px)`; $('endSub').style.opacity = k2;
+    $('endPill').style.transform = `translate(-50%,-50%) scale(${0.9 + 0.1 * k3})`; $('endPill').style.opacity = clamp(k3 * 1.4);
+  }
+
+  // cursor
+  const c = cursorAt(t);
+  const cur = $('cursor'), rip = $('ripple');
+  cur.style.display = c ? 'block' : 'none';
+  if (c) {
+    const press = CLICKS.reduce((m, ct) => Math.max(m, seg(t, ct - 0.08, ct) * (1 - seg(t, ct, ct + 0.18))), 0);
+    cur.style.transform = `translate(${c[0] - 6}px, ${c[1] - 3}px) scale(${1 - 0.12 * press})`;
+  }
+  const lastClick = CLICKS.filter(ct => ct <= t).pop();
+  const at = lastClick !== undefined ? cursorAt(lastClick) : null;
+  if (lastClick !== undefined && t - lastClick < 0.5 && at) {
+    const k = seg(t, lastClick, lastClick + 0.5);
+    const r = 14 + 40 * easeOut(k);
+    rip.style.display = 'block'; rip.style.opacity = 1 - k;
+    rip.style.left = (at[0] - r) + 'px'; rip.style.top = (at[1] - r) + 'px'; rip.style.width = rip.style.height = (2 * r) + 'px';
+  } else rip.style.display = 'none';
+}
+
+// cursor targets are measured in screen space at each click time, then joined with eased curves
+function screenPoint(el, t) {
+  seekNoCursor(t);
+  const r = el.getBoundingClientRect(), s = stageScale();
+  return [(r.left + r.width / 2) / s, (r.top + r.height / 2) / s];
+}
+let seekNoCursor = t => {};
+function stageScale() { return $('stage').getBoundingClientRect().width / W; }
+const SEGMENTS = []; // [tStart, tEnd, from, to]
+function bakeCursor() {
+  const hold = (id, t) => screenPoint($(id), t);
+  const plan = [
+    [13.0, 21.0, [[13.0, [1500, 900]], [14.0, hold('chip20', 14.0)], [14.6, hold('chip20', 14.6)], [15.3, hold('rzBtn', 15.3)], [16.0, [1620, 1000]]]],
+    [26.8, 31.0, [[26.8, [1600, 980]], [28.3, hold('ppBlue', 28.3)], [29.4, [1600, 1000]]]],
+    [38.2, 41.0, [[38.2, [1500, 1000]], [39.6, hold('sgTrans', 39.6)], [40.4, [1700, 1020]]]],
+    [45.2, 49.6, [[45.2, [1700, 1000]], [46.0, hold('pdf100', 46.0)], [46.4, hold('pdf100', 46.4)], [47.0, hold('pdfBtn', 47.0)], [47.8, [1750, 1040]]]],
+  ];
+  for (const [a, b, pts] of plan) SEGMENTS.push([a, b, pts]);
+}
+function cursorAt(t) {
+  for (const [a, b, pts] of SEGMENTS) {
+    if (t < a || t > b) continue;
+    const fade = Math.min(seg(t, a, a + 0.3), 1 - seg(t, b - 0.3, b));
+    if (fade <= 0) return null;
+    if (t <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) {
+      const [ta, pa] = pts[i - 1], [tb, pb] = pts[i];
+      if (t <= tb) {
+        const k = ease(seg(t, ta + 0.15, tb - 0.2));
+        const arc = Math.sin(k * Math.PI) * 30; // gentle curve
+        return [lerp(pa[0], pb[0], k) + arc * 0.3, lerp(pa[1], pb[1], k) - arc];
+      }
+    }
+    return pts[pts.length - 1][1];
+  }
+  return null;
+}
+
+// ---------- sound
+window.buildAudio = async function (ctx) {
+  const sr = ctx.sampleRate, out = ctx.createGain(); out.gain.value = 0.9; out.connect(ctx.destination);
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; comp.connect(out);
+  const music = ctx.createGain(); music.gain.value = 0.55; music.connect(comp);
+  const sfx = ctx.createGain(); sfx.gain.value = 0.8; sfx.connect(comp);
+  const noise = ctx.createBuffer(1, sr * 2, sr); { const d = noise.getChannelData(0), r = rng(3); for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1; }
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const BPM = 104, beat = 60 / BPM, bar = 4 * beat;
+  const chords = [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 67]]; // Cmaj7 Am7 Fmaj7 G
+  const roots = [36, 33, 29, 31];
+  function tone(t, f, dur, g, type = 'sine', dest = music, attack = 0.02, rel = 0.3) {
+    const o = ctx.createOscillator(), e = ctx.createGain(); o.type = type; o.frequency.value = f;
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + attack); e.gain.setTargetAtTime(0, t + dur, rel / 3);
+    o.connect(e); e.connect(dest); o.start(t); o.stop(t + dur + rel * 2);
+  }
+  function noiseHit(t, dur, g, f, q = 1, type = 'bandpass', dest = sfx) {
+    const s = ctx.createBufferSource(); s.buffer = noise; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    const e = ctx.createGain(); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(e); e.connect(dest); s.start(t, (t * 7.3) % 1.5); s.stop(t + dur + 0.05);
+  }
+  const padLP = ctx.createBiquadFilter(); padLP.type = 'lowpass'; padLP.frequency.value = 1400; padLP.connect(music);
+  for (let b = 0, t = 0; t < DUR; b++, t = b * bar) {
+    const ch = chords[b % 4], lift = t >= 52 ? 1.25 : 1, endFade = 1 - seg(t, 56, 60) * 0.6;
+    ch.forEach(m => { tone(t, hz(m), bar * 0.95, 0.035 * lift * endFade, 'triangle', padLP, 0.6, 1.2); tone(t, hz(m) * 1.003, bar * 0.95, 0.02 * endFade, 'sine', padLP, 0.6, 1.2); });
+    if (t >= 4.6 && t < 58) {
+      tone(t, hz(roots[b % 4]), beat * 1.6, 0.14 * endFade, 'sine', music, 0.01, 0.4);
+      tone(t + 2 * beat, hz(roots[b % 4]), beat * 1.4, 0.11 * endFade, 'sine', music, 0.01, 0.4);
+      const arp = [0, 2, 1, 3, 2, 1, 3, 2];
+      arp.forEach((k, i) => tone(t + i * beat / 2, hz(ch[k] + 12), 0.18, (t >= 52 ? 0.05 : 0.035) * endFade, 'triangle', music, 0.005, 0.25));
+    }
+    if (t >= 9.6 && t < 57) for (let i = 0; i < 4; i++) {
+      const k = t + i * beat; const o = ctx.createOscillator(), e = ctx.createGain();
+      o.frequency.setValueAtTime(120, k); o.frequency.exponentialRampToValueAtTime(45, k + 0.15);
+      e.gain.setValueAtTime(0.32, k); e.gain.exponentialRampToValueAtTime(0.0001, k + 0.22); o.connect(e); e.connect(music); o.start(k); o.stop(k + 0.25);
+      noiseHit(k + beat / 2, 0.05, 0.05, 8000, 0.7, 'highpass', music);
+      if (i % 2 === 1 && t >= 21) noiseHit(k, 0.12, 0.06, 1800, 0.8, 'bandpass', music);
+    }
+  }
+  const whoosh = t => { const s = ctx.createBufferSource(); s.buffer = noise; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8;
+    f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(2400, t + 0.6); const e = ctx.createGain();
+    e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.12, t + 0.3); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    s.connect(f); f.connect(e); e.connect(sfx); s.start(t); s.stop(t + 0.9); };
+  const click = t => { noiseHit(t, 0.035, 0.35, 3200, 2.5); tone(t, 1600, 0.02, 0.05, 'sine', sfx, 0.001, 0.03); };
+  const done = t => { tone(t, hz(84), 0.12, 0.08, 'sine', sfx, 0.005, 0.25); tone(t + 0.09, hz(91), 0.18, 0.07, 'sine', sfx, 0.005, 0.35); };
+  const chime = t => [72, 76, 79, 84].forEach((m, i) => tone(t + i * 0.07, hz(m), 0.5, 0.05, 'sine', sfx, 0.005, 1.4));
+  [1.6, 5.9, 10.9, 22.4, 33.3, 43.4, 51.3].forEach(whoosh);
+  CLICKS.forEach(click);
+  [16.8, 26.4, 38.0, 48.4].forEach(done);
+  // key ticks while the problem line types
+  for (let i = 0; i < 7; i++) noiseHit(4.85 + i * 0.2, 0.025, 0.12, 4500, 3);
+  chime(2.0); chime(56.6);
+};
+
+// ---------- preview controls
+const params = new URLSearchParams(location.search);
+function fit() {
+  const st = $('stage');
+  if (params.has('render')) { st.style.transform = 'none'; $('controls').style.display = 'none'; return; }
+  const s = Math.min(innerWidth / W, (innerHeight - 52) / H); st.style.transform = `scale(${s})`;
+}
+fit(); addEventListener('resize', fit);
+window.seek = seek;
+seekNoCursor = t => { const save = cursorAt; seek(t); };
+bakeCursor();
+seek(0);
+if (!params.has('render')) {
+  let buf, ac, src, startAt = 0, offset = 0, playing = false;
+  async function play() {
+    ac ??= new AudioContext();
+    if (!buf) { const off = new OfflineAudioContext(2, Math.ceil(48000 * DUR), 48000); await buildAudio(off); buf = await off.startRendering(); }
+    src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
+    src.start(0, offset % DUR); startAt = ac.currentTime; playing = true; $('play').textContent = 'Pause';
+  }
+  function pause() { if (!playing) return; offset += ac.currentTime - startAt; src.stop(); playing = false; $('play').textContent = 'Play'; }
+  const now = () => playing ? (offset + ac.currentTime - startAt) % DUR : offset;
+  $('play').onclick = () => playing ? pause() : play();
+  $('scrub').oninput = e => { const p = playing; pause(); offset = +e.target.value; if (p) play(); };
+  (function loop() { const t = now(); seek(t); $('scrub').value = t; $('tc').textContent = t.toFixed(2); requestAnimationFrame(loop); })();
+}
+</script>
+</body>
+</html>

@@ -1,5 +1,8 @@
 package app.formkit.feature.passport
 
+import app.formkit.core.ui.theme.tones
+import app.formkit.core.forms.FileType
+import app.formkit.core.forms.FileFacts
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -22,14 +25,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -57,17 +56,24 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.formkit.R
+import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.PixelSize
 import app.formkit.core.imaging.passport.PrintSheets
 import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.BottomActionBar
+import app.formkit.core.ui.components.ChoiceChip
 import app.formkit.core.ui.components.ExportActionsBar
 import app.formkit.core.ui.components.PrimaryButton
+import app.formkit.core.ui.components.FormChecklistCard
 import app.formkit.core.ui.components.ProOfferCard
 import app.formkit.core.ui.components.ResultShownEffect
+import app.formkit.core.ui.components.SegmentedChoice
+import app.formkit.core.ui.components.UnderLimit
+import app.formkit.core.ui.components.ZoomableResult
 import app.formkit.core.ui.components.Section
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
+import app.formkit.core.ui.theme.popsIn
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -77,6 +83,7 @@ import java.io.File
 @Composable
 internal fun PassportResultScreen(
     result: PassportPhotoResult,
+    formFile: FormFile?,
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
@@ -96,6 +103,7 @@ internal fun PassportResultScreen(
                 onSave = onSave,
                 onShare = onShare,
                 onDoAnother = onDoAnother,
+                onEdit = onBack,
             )
         },
     ) { innerPadding ->
@@ -116,21 +124,24 @@ internal fun PassportResultScreen(
                 sizeBytes = result.sizeBytes,
                 details = stringResource(R.string.passport_result_details, result.size.toString(), physical, result.dpi),
             )
+            FormChecklistCard(formFile?.id, FileFacts(result.sizeBytes, FileType.Jpeg, result.size), File(result.path), result.enlarged)
             Card(
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Box(Modifier.fillMaxWidth().padding(Spacing.medium), contentAlignment = Alignment.Center) {
-                    AsyncImage(
-                        model = File(result.path),
-                        contentDescription = stringResource(R.string.cd_passport_result),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .heightIn(max = 320.dp)
-                            .aspectRatio(result.width.toFloat() / result.height)
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    )
+                    ZoomableResult(File(result.path), stringResource(R.string.cd_passport_result), Modifier.popsIn(0.85f, delayMillis = 120)) {
+                        AsyncImage(
+                            model = File(result.path),
+                            contentDescription = stringResource(R.string.cd_passport_result),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .heightIn(max = 320.dp)
+                                .aspectRatio(result.width.toFloat() / result.height)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        )
+                    }
                 }
             }
             Card(
@@ -240,7 +251,7 @@ internal fun SheetOptionsScreen(
             Section(stringResource(R.string.passport_sheet_count)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     counts.forEach { option ->
-                        FilterChip(
+                        ChoiceChip(
                             selected = option == count,
                             onClick = { onOptionsChange { it.copy(sheetCount = option) } },
                             label = { Text(option.toString()) },
@@ -292,15 +303,12 @@ internal fun SheetOptionsScreen(
                 }
             }
             Section(stringResource(R.string.passport_sheet_format)) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SheetFormat.entries.forEachIndexed { index, format ->
-                        SegmentedButton(
-                            selected = options.sheetFormat == format,
-                            onClick = { onOptionsChange { it.copy(sheetFormat = format) } },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = SheetFormat.entries.size),
-                        ) { Text(stringResource(if (format == SheetFormat.Jpeg) R.string.format_jpeg else R.string.format_pdf)) }
-                    }
-                }
+                SegmentedChoice(
+                    options = SheetFormat.entries,
+                    selected = options.sheetFormat,
+                    onSelect = { format -> onOptionsChange { it.copy(sheetFormat = format) } },
+                    label = { format -> stringResource(if (format == SheetFormat.Jpeg) R.string.format_jpeg else R.string.format_pdf) },
+                )
                 Text(
                     stringResource(if (options.sheetFormat == SheetFormat.Jpeg) R.string.passport_sheet_jpeg_hint else R.string.passport_sheet_pdf_hint),
                     style = MaterialTheme.typography.bodyMedium,
@@ -333,6 +341,7 @@ internal fun SheetResultScreen(
                 onSave = onSave,
                 onShare = onShare,
                 onDoAnother = onDoAnother,
+                onEdit = onBack,
                 savedLabel = stringResource(
                     if (result.format == SheetFormat.Pdf) R.string.export_saved_indicator_documents else R.string.export_saved_indicator,
                 ),
@@ -381,16 +390,13 @@ internal fun SheetResultScreen(
 private fun Headline(limitBytes: Long?, sizeBytes: Long, details: String) {
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.tones.success.wash,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.popsIn(0.92f).fillMaxWidth(),
     ) {
         Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             if (limitBytes != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                    Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.size(20.dp))
-                    Text(stringResource(R.string.resize_result_under_limit, formatSize(limitBytes)), style = MaterialTheme.typography.labelLarge)
-                }
+                UnderLimit(stringResource(R.string.resize_result_under_limit, formatSize(limitBytes)))
             }
             Text(formatSize(sizeBytes), style = MaterialTheme.typography.displayMedium)
             Text(details, style = MaterialTheme.typography.bodyMedium)

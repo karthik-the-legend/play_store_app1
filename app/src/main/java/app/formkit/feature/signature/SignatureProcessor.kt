@@ -1,5 +1,6 @@
 package app.formkit.feature.signature
 
+import app.formkit.core.imaging.FinishedImage
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -16,6 +17,7 @@ import app.formkit.core.imaging.TargetOutcome
 import app.formkit.core.imaging.signature.GrayImage
 import app.formkit.core.imaging.signature.InkBounds
 import app.formkit.core.imaging.signature.InkMask
+import app.formkit.core.imaging.signature.InkReading
 import app.formkit.core.imaging.signature.SignatureCleaner
 import app.formkit.core.imaging.signature.SignatureRenderer
 import kotlinx.coroutines.CoroutineDispatcher
@@ -27,7 +29,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** A photo decoded and prepared for cleaning; cleaning at another ink strength reuses it. */
-class PhotoWork(val gray: GrayImage, val integral: LongArray)
+class PhotoWork(val reading: InkReading)
 
 class CleanedSignature(
     val mask: InkMask,
@@ -37,8 +39,9 @@ class CleanedSignature(
 )
 
 sealed interface SignatureOutcome {
-    data class Done(val file: File, val sizeBytes: Long, val size: PixelSize) : SignatureOutcome
+    data class Done(val file: File, val sizeBytes: Long, val size: PixelSize, val enlarged: Boolean) : SignatureOutcome
     data class TooLarge(val smallestBytes: Long, val size: PixelSize) : SignatureOutcome
+    data class TooSmall(val largestBytes: Long, val size: PixelSize) : SignatureOutcome
     data object NoInk : SignatureOutcome
 }
 
@@ -57,15 +60,14 @@ class SignatureProcessor @Inject constructor(
                 bitmap.recycle()
                 bitmap = scaled
             }
-            val gray = grayscale(bitmap)
-            PhotoWork(gray, SignatureCleaner.integralOf(gray))
+            PhotoWork(SignatureCleaner.read(grayscale(bitmap)))
         } finally {
             bitmap.recycle()
         }
     }
 
     suspend fun clean(work: PhotoWork, inkStrength: Float): CleanedSignature = withContext(dispatcher) {
-        val mask = SignatureCleaner.clean(work.gray, work.integral, inkStrength)
+        val mask = SignatureCleaner.clean(work.reading, inkStrength)
         val whole = InkBounds(0, 0, mask.width, mask.height)
         val preview = Bitmap.createBitmap(
             SignatureRenderer.toArgb(mask, whole, transparent = false),
@@ -83,7 +85,7 @@ class SignatureProcessor @Inject constructor(
         target: SizeTarget,
         output: File,
     ): SignatureOutcome = withContext(dispatcher) {
-        val mask = SignatureCleaner.clean(work.gray, work.integral, inkStrength)
+        val mask = SignatureCleaner.clean(work.reading, inkStrength)
         export(mask, crop.toBounds(mask.width, mask.height), target, output)
     }
 
@@ -103,18 +105,22 @@ class SignatureProcessor @Inject constructor(
         )
         val bitmaps = mutableListOf(cropped)
         try {
-            val source = target.exactSize?.let { exact -> fitInside(cropped, exact, transparent).also { bitmaps += it } } ?: cropped
-            return when (val outcome = SizeTargeter(codec).fit(source, target)) {
+            var drawn = cropped
+            val outcome = SizeTargeter.growing(target) { attempt ->
+                val source = attempt.exactSize?.let { exact -> fitInside(cropped, exact, transparent).also { bitmaps += it } } ?: cropped
+                drawn = source
+                SizeTargeter(codec).fit(source, attempt)
+            }
+            return when (outcome) {
                 is TargetOutcome.Fitted -> {
                     output.parentFile?.mkdirs()
                     output.writeBytes(outcome.bytes)
                     val written = output.length()
-                    check(written <= target.maxBytes) { "Wrote $written bytes, over the ${target.maxBytes} byte limit" }
-                    SignatureOutcome.Done(output, written, outcome.size)
+                    FinishedImage.check(output, outcome.size, target.format, target.maxBytes, target.minBytes ?: 0, drawn)
+                    SignatureOutcome.Done(output, written, outcome.size, target.exactSize != null && outcome.size != target.exactSize)
                 }
                 is TargetOutcome.TooLarge -> SignatureOutcome.TooLarge(outcome.smallestBytes, outcome.size)
-                // Signature targets never set a minimum.
-                is TargetOutcome.TooSmall -> error("Unexpected minimum-size result")
+                is TargetOutcome.TooSmall -> SignatureOutcome.TooSmall(outcome.largestBytes, outcome.size)
             }
         } finally {
             bitmaps.forEach { it.recycle() }

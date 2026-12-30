@@ -124,6 +124,36 @@ class SizeTargeterTest {
     }
 
     @Test
+    fun `a small picture grows in the same shape until it reaches the minimum`() = runTest {
+        val codec = FakeCodec()
+        val source = codec.image(4000, 3000)
+        val targeter = SizeTargeter(codec)
+        val exact = PixelSize(140, 160)
+        val target = SizeTarget(maxBytes = 50_000, minBytes = 20_000, exactSize = exact, growTo = exact.scaledBy(4.0))
+
+        val fitted = fitted(SizeTargeter.growing(target) { targeter.fit(source, it) })
+
+        assertTrue("bytes=${fitted.bytes.size}", fitted.bytes.size in 20_000..50_000)
+        assertTrue("size=${fitted.size}", fitted.size.width > exact.width && fitted.size.width <= 560)
+        assertEquals(exact.aspectRatio.toDouble(), fitted.size.aspectRatio.toDouble(), 0.02)
+    }
+
+    @Test
+    fun `it never grows past what the form allows`() = runTest {
+        val codec = FakeCodec()
+        val source = codec.image(4000, 3000)
+        val targeter = SizeTargeter(codec)
+        val limit = PixelSize(150, 171)
+        val target = SizeTarget(maxBytes = 50_000, minBytes = 20_000, exactSize = PixelSize(140, 160), growTo = limit)
+
+        val outcome = SizeTargeter.growing(target) { targeter.fit(source, it) }
+
+        assertTrue("$outcome", outcome is TargetOutcome.TooSmall)
+        assertTrue(codec.encodedSizes.all { it.width <= limit.width && it.height <= limit.height })
+        assertTrue("the limit itself is tried", limit in codec.encodedSizes)
+    }
+
+    @Test
     fun `png ignores quality so it is encoded once at fixed dimensions`() = runTest {
         val codec = FakeCodec()
         val source = codec.image(1000, 1000)

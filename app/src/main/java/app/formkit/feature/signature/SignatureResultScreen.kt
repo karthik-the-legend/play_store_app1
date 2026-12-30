@@ -1,10 +1,12 @@
 package app.formkit.feature.signature
 
+import app.formkit.core.ui.theme.tones
+import app.formkit.core.forms.FileType
+import app.formkit.core.forms.FileFacts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -28,18 +29,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.formkit.R
+import app.formkit.core.forms.FormFile
 import app.formkit.core.imaging.OutputFormat
 import app.formkit.core.ui.components.BackTopBar
 import app.formkit.core.ui.components.ExportActionsBar
+import app.formkit.core.ui.components.FormChecklistCard
 import app.formkit.core.ui.components.ProOfferCard
 import app.formkit.core.ui.components.ResultShownEffect
+import app.formkit.core.ui.components.UnderLimit
+import app.formkit.core.ui.components.ZoomableResult
 import app.formkit.core.ui.components.checkerboard
 import app.formkit.core.ui.formatSize
 import app.formkit.core.ui.theme.Spacing
+import app.formkit.core.ui.theme.popsIn
 import coil3.compose.AsyncImage
 import java.io.File
 
@@ -47,6 +52,7 @@ import java.io.File
 @Composable
 internal fun SignatureResultScreen(
     result: SignatureResult,
+    formFile: FormFile?,
     isSaving: Boolean,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
@@ -66,6 +72,7 @@ internal fun SignatureResultScreen(
                 onSave = onSave,
                 onShare = onShare,
                 onDoAnother = onDoAnother,
+                onEdit = onBack,
             )
         },
     ) { innerPadding ->
@@ -78,9 +85,9 @@ internal fun SignatureResultScreen(
         ) {
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.tones.success.wash,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.popsIn(0.92f).fillMaxWidth(),
             ) {
                 Column(
                     modifier = Modifier.padding(Spacing.large),
@@ -88,16 +95,7 @@ internal fun SignatureResultScreen(
                 ) {
                     val limit = result.maxBytes
                     if (limit != null) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                        ) {
-                            Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.size(20.dp))
-                            Text(
-                                text = stringResource(R.string.resize_result_under_limit, formatSize(limit)),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        }
+                        UnderLimit(stringResource(R.string.resize_result_under_limit, formatSize(limit)))
                     }
                     Text(formatSize(result.sizeBytes), style = MaterialTheme.typography.displayMedium)
                     Text(
@@ -111,6 +109,8 @@ internal fun SignatureResultScreen(
                 }
             }
 
+            FormChecklistCard(formFile?.id, FileFacts(result.sizeBytes, if (result.format == OutputFormat.Jpeg) FileType.Jpeg else FileType.Png, result.size), File(result.path), result.enlarged)
+
             Card(
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -123,16 +123,18 @@ internal fun SignatureResultScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     val backdrop = if (transparent) Modifier.checkerboard() else Modifier.background(Color.White)
-                    AsyncImage(
-                        model = File(result.path),
-                        contentDescription = stringResource(R.string.cd_signature_result),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .heightIn(max = 240.dp)
-                            .aspectRatio(result.width.toFloat() / result.height)
-                            .clip(MaterialTheme.shapes.small)
-                            .then(backdrop),
-                    )
+                    ZoomableResult(File(result.path), stringResource(R.string.cd_signature_result), Modifier.popsIn(0.85f, delayMillis = 120).clip(MaterialTheme.shapes.small)) {
+                        AsyncImage(
+                            model = File(result.path),
+                            contentDescription = stringResource(R.string.cd_signature_result),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .heightIn(max = 240.dp)
+                                .aspectRatio(result.width.toFloat() / result.height)
+                                .clip(MaterialTheme.shapes.small)
+                                .then(backdrop),
+                        )
+                    }
                 }
             }
 

@@ -25,6 +25,7 @@ data class SettingsUiState(
     /** Null while the size is being measured. */
     val tempFilesBytes: Long? = null,
     val isClearing: Boolean = false,
+    val showPreviews: Boolean = true,
 )
 
 sealed interface SettingsEvent {
@@ -46,7 +47,7 @@ class SettingsViewModel @Inject constructor(
 
     val uiState: StateFlow<SettingsUiState> =
         combine(settingsRepository.settings, tempFilesBytes, isClearing) { settings, bytes, clearing ->
-            SettingsUiState(themeMode = settings.themeMode, tempFilesBytes = bytes, isClearing = clearing)
+            SettingsUiState(themeMode = settings.themeMode, tempFilesBytes = bytes, isClearing = clearing, showPreviews = settings.showPreviews)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     init {
@@ -57,6 +58,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
+    }
+
+    fun setShowPreviews(show: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowPreviews(show) }
     }
 
     fun clearTempFiles() {

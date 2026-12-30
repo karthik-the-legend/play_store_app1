@@ -74,6 +74,12 @@ data class Placement(val centerX: Float, val centerY: Float, val visibleHeight: 
         return copy(centerX = centerX - dx / scale, centerY = centerY - dy / scale)
     }
 
+    /** Resizes the photo by [factor] while its top edge stays put, to make room below or take it back. */
+    fun scaledFromTop(factor: Float): Placement {
+        val newVisible = visibleHeight / factor
+        return copy(centerY = centerY + (newVisible - visibleHeight) / 2f, visibleHeight = newVisible)
+    }
+
     /** Zooms by [factor] (above 1 zooms in) keeping frame point ([focusX], [focusY]) fixed. */
     fun zoomed(factor: Float, focusX: Float, focusY: Float, frame: PixelSize): Placement {
         val (sourceX, sourceY) = toSource(focusX, focusY, frame)

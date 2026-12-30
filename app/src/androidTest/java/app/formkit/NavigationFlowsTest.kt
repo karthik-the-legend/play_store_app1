@@ -48,7 +48,7 @@ class NavigationFlowsTest {
     fun tappingAToolCardOpensThatTool() {
         var opened: Tool? = null
         compose.setContent {
-            FormKitTheme { HomeScreen(onToolClick = { opened = it }, onRecentFilesClick = {}, onSettingsClick = {}) }
+            FormKitTheme { HomeScreen(onToolClick = { opened = it }) }
         }
 
         compose.onNodeWithText(string(R.string.tool_passport_title)).performClick()
