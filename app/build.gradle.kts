@@ -50,8 +50,8 @@ android {
         applicationId = "app.formkit"
         minSdk = 24
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.1.0"
 
         // Off for the launch: print sheets carry no watermark for anyone, so there's nothing for the
         // rewarded ad or Pro to remove. True brings back the free version's margin note.

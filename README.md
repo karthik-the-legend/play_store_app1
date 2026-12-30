@@ -3,6 +3,10 @@
 An Android app for getting documents ready for online forms — exam applications, job portals,
 government sites — entirely on the phone. No account, no server, no uploads.
 
+- **Website:** <https://karthik-the-legend.github.io/play_store_app1/>
+- **Android app:** [FormKit on Google Play](https://play.google.com/store/apps/details?id=app.formkit)
+- [Privacy policy](https://karthik-the-legend.github.io/play_store_app1/privacy-policy) and [terms of service](https://karthik-the-legend.github.io/play_store_app1/terms-of-service)
+
 - **Exam forms**: pick IBPS, SBI, SSC, Railway, UPSC or NEET, and each file starts with that form's rules
 - **Resize to an exact KB size**, with exact pixel dimensions when a form demands them
 - **Passport photos** with the background removed on-device, and 4×6 print sheets
